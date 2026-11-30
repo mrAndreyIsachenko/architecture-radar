@@ -2493,6 +2493,127 @@
       "decision_reason": "The sidecar boundary, discovery tools, and mesh integration test are source-backed and reusable, but fleet-scale churn still needs proof before adoption.",
       "revisit_reason": "Review after fleet validation or a material sidecar/mesh change.",
       "next_revisit_condition": "Revisit after a release or branch update that changes sidecar auth, discovery, or mesh tool invocation."
+    },
+    {
+      "repository": "nasa/hermes",
+      "URL": "https://github.com/nasa/hermes",
+      "artifact_type": "repository",
+      "external_artifacts": [],
+      "runtime_paths": [
+        "pkg/rpc/api.go",
+        "pkg/host/profile_registry.go",
+        "pkg/host/profile_stateful.go",
+        "pkg/host/profile_test.go",
+        "pkg/host/bus_test.go",
+        "pkg/host/stateful_test.go"
+      ],
+      "operational_blockers": [
+        "needs live target and telemetry-backend validation"
+      ],
+      "first_seen": "2026-11-30",
+      "last_reviewed": "2026-11-30",
+      "commit_reviewed": "7145a1adbf1eb10a5b48bdd7e242a9156c896e4c",
+      "previous_commit_reviewed": null,
+      "categories": [
+        "command/telemetry loops",
+        "stateful profile registry",
+        "delayed-connectivity control plane"
+      ],
+      "maturity": "track",
+      "novelty_score": 4,
+      "relevance_score": 5,
+      "evidence_quality": "high",
+      "extracted_patterns": [],
+      "candidate_patterns": [
+        "metadata-gated command/telemetry control plane",
+        "stateful profile registry",
+        "bus-backed telemetry fanout"
+      ],
+      "decision": "track",
+      "decision_reason": "The RPC surface, stateful registry, and tests form a reusable delayed-connectivity control plane, but the live flight-software and telemetry-backend path still needs operational proof.",
+      "revisit_reason": "Revisit after operational validation or a material change to command/telemetry dispatch or profile state handling.",
+      "next_revisit_condition": "Revisit after a live target validation or a branch update that changes RPC gating, profile lifecycle, or bus fanout."
+    },
+    {
+      "repository": "nasa/spacewasm",
+      "URL": "https://github.com/nasa/spacewasm",
+      "artifact_type": "repository",
+      "external_artifacts": [],
+      "runtime_paths": [
+        "src/stream.rs",
+        "src/module.rs",
+        "src/interpreter.rs",
+        "src/memory.rs",
+        "tests/validation_rejections_integration.rs",
+        "tests/core_integration.rs"
+      ],
+      "operational_blockers": [
+        "needs runtime validation on a real embedder or target build"
+      ],
+      "first_seen": "2026-11-30",
+      "last_reviewed": "2026-11-30",
+      "commit_reviewed": "9324a33b0d9457210e6cc52d83f58793a25c958d",
+      "previous_commit_reviewed": null,
+      "categories": [
+        "wasm runtime",
+        "streaming validation",
+        "deterministic memory"
+      ],
+      "maturity": "track",
+      "novelty_score": 4,
+      "relevance_score": 5,
+      "evidence_quality": "high",
+      "extracted_patterns": [],
+      "candidate_patterns": [
+        "streaming validated wasm decode",
+        "deterministic page-backed wasm memory",
+        "pause/resume interpreter contract"
+      ],
+      "decision": "track",
+      "decision_reason": "The streaming validation path, interpreter contract, and deterministic memory model are source-backed and reusable, but the runtime still needs target-level validation before adoption.",
+      "revisit_reason": "Revisit after runtime validation or a material change to module validation or interpreter state handling.",
+      "next_revisit_condition": "Revisit after a target or embedder run that changes the memory, stream, or pause/resume contract."
+    },
+    {
+      "repository": "allenai/olmocr",
+      "URL": "https://github.com/allenai/olmocr",
+      "artifact_type": "repository",
+      "external_artifacts": [],
+      "runtime_paths": [
+        "olmocr/pipeline.py",
+        "olmocr/work_queue.py",
+        "olmocr/metrics.py",
+        "scripts/eval/runeval.py",
+        "scripts/run_benchmark.sh",
+        "tests/test_pipeline.py",
+        "tests/test_s3_work_queue.py"
+      ],
+      "operational_blockers": [
+        "needs live batch validation against a real inference server under load"
+      ],
+      "first_seen": "2026-11-30",
+      "last_reviewed": "2026-11-30",
+      "commit_reviewed": "f7cfe4c22098b154c76b6ec950d1c0a464eecf8d",
+      "previous_commit_reviewed": null,
+      "categories": [
+        "OCR pipeline",
+        "batch resumability",
+        "rotation recovery"
+      ],
+      "maturity": "track",
+      "novelty_score": 4,
+      "relevance_score": 5,
+      "evidence_quality": "high",
+      "extracted_patterns": [],
+      "candidate_patterns": [
+        "rotation-feedback retry loop",
+        "workspace-scoped work queue",
+        "page-level fallback document pipeline"
+      ],
+      "decision": "track",
+      "decision_reason": "The rotation-aware retry loop and resumable work queue are reusable OCR mechanisms, but live server latency and queue pressure still need proof.",
+      "revisit_reason": "Revisit after runtime validation or a material change to OCR retry or queue behavior.",
+      "next_revisit_condition": "Revisit after a live batch run or a branch update that changes page retry, queue ownership, or markdown output handling."
     }
   ]
 }

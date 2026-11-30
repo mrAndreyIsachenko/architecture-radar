@@ -430,3 +430,45 @@ items:
     status: open
     created: 2026-09-28
     last_updated: 2026-09-28
+
+  - id: 2026-11-30-hermes-operational
+    family: satellites-space-systems
+    source_report: reports/2026-11-30.md
+    source_repository: nasa/hermes
+    mechanism: metadata-gated command/telemetry control plane
+    evidence_gap: Source and tests prove the profile registry and RPC gating, but the review did not validate the full command and telemetry loop against a live flight-software target and telemetry backend.
+    validation_type: operational
+    proposed_validation: Run Hermes against a live target, start and stop profiles under command churn, and verify connection updates, telemetry fanout, and command routing remain consistent end-to-end.
+    success_condition: The live target keeps routing commands and telemetry through the expected profile state, no stale connection state appears, and fanout remains consistent under churn.
+    priority: high
+    status: open
+    created: 2026-11-30
+    last_updated: 2026-11-30
+
+  - id: 2026-11-30-spacewasm-runtime
+    family: satellites-space-systems
+    source_report: reports/2026-11-30.md
+    source_repository: nasa/spacewasm
+    mechanism: streaming validated wasm decode
+    evidence_gap: Source and tests prove streaming validation and pause/resume semantics, but the review did not validate the interpreter on a real embedder or target build with realistic memory limits.
+    validation_type: runtime
+    proposed_validation: Run a streamed module through the interpreter on a target or simulator, then force pause/resume and memory growth at the limit to confirm the execution contract holds.
+    success_condition: The runtime rejects malformed input before execution, resumes deterministically after pause, and handles memory growth at the limit without panic or corruption.
+    priority: medium
+    status: open
+    created: 2026-11-30
+    last_updated: 2026-11-30
+
+  - id: 2026-11-30-olmocr-runtime
+    family: document-ai-ocr
+    source_report: reports/2026-11-30.md
+    source_repository: allenai/olmocr
+    mechanism: rotation-feedback retry loop
+    evidence_gap: Source and tests prove rotation retries and queue discipline, but the review did not validate the full batch pipeline against a live inference server under load.
+    validation_type: runtime
+    proposed_validation: Run a mixed-quality PDF batch against a live server, force rotation retries and slow responses, and confirm the queue, fallback, and workspace outputs remain consistent.
+    success_condition: The batch completes, rotation retries converge, queue ownership remains coherent, and generated outputs stay inside the workspace without corruption.
+    priority: high
+    status: open
+    created: 2026-11-30
+    last_updated: 2026-11-30
