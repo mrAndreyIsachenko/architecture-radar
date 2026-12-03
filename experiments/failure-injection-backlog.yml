@@ -54,32 +54,34 @@ items:
     status: open
     created: 2026-09-16
     last_updated: 2026-09-16
+
   - id: 2026-09-16-headscale-reconnect-recovery
     family: privacy-networking-vpn
     source_report: reports/2026-09-16.md
     source_repository: juanfont/headscale
     mechanism: session-epoch gated reconnect recovery and batched primary-route election
-    evidence_gap: Source and tests pin the reconnect and HA election rules, but the control plane still needs live multi-node churn to prove reconnect storms and overlapping sessions do not strand nodes online or elect stale primaries.
+    evidence_gap: Source and tests now show symlink-aware policy-file watching plus reload-on-save behavior, but the reviewed evidence still does not validate reconnect and policy reload behavior under a live multi-node control plane with real disconnect/reconnect churn.
     validation_type: reconnect-recovery
-    proposed_validation: Run a small tailnet with one ordinary node and one subnet-router or relay target, inject reconnect storms plus overlapping disconnects, and confirm ordinary reconnects stay lightweight while topology-changing nodes still trigger exactly one recompute.
-    success_condition: No node remains stranded online after its final session release, ordinary reconnects stay lightweight, and primary-route changes only occur when the live candidate set changes.
+    proposed_validation: Run a live reconnect test with subnet-router advertisements, policy reload, approved-route clearing, and file-backed policy rewrites while capturing AllowedIPs, primary routes, and health-bit changes across disconnect/reconnect cycles.
+    success_condition: Reconnect order, policy reload, and approved-route persistence converge without stale AllowedIPs, stale unhealthy bits, or replayed routes after restart.
     priority: high
     status: open
     created: 2026-09-16
-    last_updated: 2026-10-13
+    last_updated: 2026-12-03
+
   - id: 2026-09-16-gnuradio-flowgraph-restart
     family: satellites-space-systems
     source_report: reports/2026-09-16.md
     source_repository: gnuradio/gnuradio
     mechanism: lock-gated flowgraph restart and scheduler recreation
-    evidence_gap: Source and tests show the restart path, but the repository still needs a live scheduler fault or midstream reconfiguration run to prove restart keeps the graph coherent under real workload pressure.
+    evidence_gap: Source and tests now show value-semantic io_signature equality and formatter coverage, but the repository still needs a live scheduler fault or midstream reconfiguration run to prove restart keeps the graph coherent under real workload pressure.
     validation_type: restart-recovery
     proposed_validation: Start a live flowgraph, lock it, change the block chain, interrupt the scheduler or inject a block fault, then unlock and restart to verify the reflattened graph and recreated scheduler recover without deadlock or stale wiring.
     success_condition: Restart revalidates the graph, reconnects cleanly, and resumes output without deadlock, stale connections, or leaked scheduler state.
     priority: medium
     status: open
     created: 2026-09-16
-    last_updated: 2026-09-16
+    last_updated: 2026-12-03
 
   - id: 2026-09-19-docling-stage-timeout
     family: document-ai-ocr
@@ -207,19 +209,20 @@ items:
     created: 2026-10-10
     last_updated: 2026-10-10
 
+
   - id: 2026-10-10-tencentdb-agent-memory-operational
     family: ai-llm-systems
     source_report: reports/2026-10-10.md
     source_repository: TencentCloud/TencentDB-Agent-Memory
     mechanism: marker-gated request rewrite pipeline
-    evidence_gap: Source and QA scripts cover route gating, memory injection, and reset behavior, but the review did not validate a live proxy deployment against a real upstream and persistent backend.
+    evidence_gap: Source and QA scripts now also cover the request-preparation bridge, session tracing, and scene extraction, but the review still did not validate a live proxy deployment against a real upstream and persistent backend.
     validation_type: operational
-    proposed_validation: Run the proxy with a live upstream and non-mocked storage backend, then exercise session init, memory injection, mem commands, and degraded health reporting under real traffic.
-    success_condition: Session-init, memory injection, and mem-command flows work end-to-end with a live backend, and the health endpoint only reports degraded storage when shared storage is actually unavailable.
+    proposed_validation: Run the proxy with a live upstream and non-mocked storage backend, then exercise session init, memory injection, request preparation, mem commands, and degraded health reporting under real traffic.
+    success_condition: Session-init, memory injection, request-preparation, and mem-command flows work end-to-end with a live backend, and the health endpoint only reports degraded storage when shared storage is actually unavailable.
     priority: high
     status: open
     created: 2026-10-10
-    last_updated: 2026-10-10
+    last_updated: 2026-12-03
 
   - id: 2026-10-10-cfs-cfdp-operational
     family: satellites-space-systems

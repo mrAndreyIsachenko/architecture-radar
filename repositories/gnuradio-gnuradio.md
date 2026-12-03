@@ -1,82 +1,85 @@
 # gnuradio/gnuradio
 
 - Repository: https://github.com/gnuradio/gnuradio
-- Review date: 2026-09-16
-- Current commit reviewed: `aee9fd3f79389c4282a98e8d62c8405c73fd91df`
-- Commit date: 2026-08-26T13:30:17+05:30
+- Review date: 2026-12-03
+- Current commit reviewed: `ce7ce9da09eb654bab51f2c62fc1a1437d6e92dd`
+- Commit date: 2026-11-26T14:16:03+01:00
 - Branch: `main`
-- Previous commit reviewed: none
-- Material changes since previous review: first review
+- Previous commit reviewed: `aee9fd3f79389c4282a98e8d62c8405c73fd91df`
+- Material changes since previous review: fixes `io_signature` equality and formatter behavior, and adds tests that pin stream-bound comparison and invalid-range construction.
 - Decision: track
 
 ## Problem Fit
 
-This repository informs `satellites-space-systems`, especially RF processing, delayed-connectivity ground loops, and long-running flowgraph reconfiguration. The reusable mechanism is the top-block runtime that can flatten, validate, start, stop, lock, unlock, and restart a signal-processing graph without rebuilding the entire application around it.
+This repository informs `satellites-space-systems`, especially RF processing, delayed-connectivity ground loops, and long-running flowgraph reconfiguration. The reusable mechanism is the top-block runtime plus the I/O signature contract that can flatten, validate, restart, and now compare stream layouts without rebuilding the application around it.
 
 ## Verified Flow
 
-`top_block_impl::start` flattens the hierarchy, validates the resulting flowgraph, wires connections, optionally exports perf counters, and instantiates a scheduler -> `stop` shuts the scheduler down and clears the flat graph -> `wait` drains jobs and only returns to IDLE when lock state permits -> `lock` stops the scheduler while holding the mutex so a graph can be reconfigured safely -> `unlock` decrements the lock count and calls `restart` when the graph should resume -> `restart` re-flattens, revalidates, merges old connections into the new flat graph, and starts a new scheduler -> `qa_gr_top_block.cc`, `qa_gr_flowgraph.cc`, `qa_gr_hier_block2.cc`, `qa_flowgraph.py`, and `qa_realtime.py` cover run/start/stop/wait, lock/unlock reconfiguration, validation edges, empty graphs, and the realtime binding path.
+`io_signature::make` constructs the stream layout, the constructor validates min/max bounds and item sizes, `operator==` compares stream bounds plus item sizes, and the formatter renders min/max and size ranges -> `qa_io_signature.cc` exercises equality, invalid bounds, infinite streams, and repeated size fallback -> the top-block runtime remains the broader restart mechanism already reviewed earlier.
 
-- E1 source verified: `gnuradio-runtime/lib/top_block_impl.cc:94-205` implements start, stop, wait, lock, unlock, and restart semantics.
-- E1 source verified: `gnuradio-runtime/include/gnuradio/top_block.h:38-106` exposes the top-block contract and documents the lock/unlock lifecycle.
-- E2 test verified: `gr-blocks/lib/qa_gr_top_block.cc:25-315` exercises run, start/stop/wait, lock/unlock, reconfigure, max-output settings, buffer settings, and shared-pointer release behavior.
-- E2 test verified: `gr-blocks/lib/qa_gr_flowgraph.cc:86-292` covers connect/disconnect validation and graph partitioning behavior.
-- E2 test verified: `gnuradio-runtime/python/gnuradio/gr/qa_flowgraph.py:16-30` and `qa_realtime.py:15-42` cover empty flowgraph lifecycle and realtime scheduling bindings.
+- E1 source verified: `gnuradio-runtime/lib/io_signature.cc:30-36,65-79,133-202` implements construction, bounds validation, stream-size accessors, equality, and the formatter hook.
+- E1 source verified: `gnuradio-runtime/include/gnuradio/io_signature.h:39-199` exposes the I/O signature API and the formatter contract.
+- E2 test verified: `gnuradio-runtime/lib/qa_io_signature.cc:15-53` exercises equality, invalid bounds, infinite streams, and repeated-size behavior.
+- Previously established evidence retained from the prior review: `gnuradio-runtime/lib/top_block_impl.cc` and the `qa_gr_*` tests still cover lock/unlock restart behavior and remain the broader runtime baseline.
 
 ## Architecture
 
 Principal components:
 
+- I/O signature value object that describes stream bounds and item sizes.
+- Formatter support that makes the signature printable in a structured way.
 - Top-block orchestration layer over a flattened runtime graph.
-- Scheduler abstraction that can be stopped and recreated on restart.
-- Lock/unlock path for safe live reconfiguration.
-- Regression suites for flowgraph validation, lifecycle, and binding behavior.
+- Regression tests that pin equality and constructor behavior.
 
-Most interesting mechanism: restart is not a best-effort restart of threads. The runtime re-flattens the graph, validates it again, merges old connections into the new graph, and recreates the scheduler so a live reconfiguration can proceed from a coherent graph description.
+Most interesting mechanism: the signature now has explicit value semantics for stream bounds. That matters because block contracts are often compared, logged, and propagated through the runtime; if the bounds are not part of equality, two signatures can look interchangeable when they are not.
 
-Baseline comparison: a standard DSP application often treats its graph as static after startup. GNU Radio makes graph restart and lock-based reconfiguration part of the runtime contract, which is the more reusable piece.
+Baseline comparison: a looser implementation would only compare item sizes and ignore stream counts. This version keeps stream bounds visible in both equality and human-readable formatting, which reduces silent contract drift when blocks are reconfigured.
 
 ## Reuse Guidance
 
 Reusable:
 
-- Separate graph validation from scheduler creation.
-- Make live reconfiguration an explicit lock/unlock contract.
-- Rebuild the flattened graph on restart rather than mutating a stale scheduler in place.
-- Keep lifecycle and binding tests close to the top-block surface.
+- Compare stream contracts on both bounds and item sizes.
+- Make the formatter show the same contract shape that equality uses.
+- Keep small runtime invariants backed by direct unit tests.
+- Preserve the broader lock/grow/restart behavior already reviewed earlier.
 
 Do not copy:
 
-- Do not copy the full scheduler selection stack without matching workload needs.
-- Do not rely on the restart contract without validating it on the actual signal-processing workload.
-- Do not assume a lock/unlock API is safe unless you can enforce the calling-thread constraints.
+- Do not treat the I/O signature equality as a substitute for the larger restart contract.
+- Do not assume a pretty formatter adds correctness by itself.
+- Do not copy the DSP runtime unless you need the same block-contract model.
 
 ## Quality, Limits, And Adoption Conditions
 
 Production-quality signals:
 
-- The runtime contract is explicit in the public API and in the implementation.
-- Lock/unlock and reconfigure behavior are covered by concrete tests.
-- Restart recreates a validated flat graph rather than continuing with stale wiring.
+- The equality contract is explicit and directly tested.
+- The formatter now reflects the same contract shape that equality uses.
+- The broader top-block runtime still retains its restart and lock semantics from the prior review.
 
 Experimental or incomplete for our needs:
 
+- The current delta is a correctness and inspection fix, not a live workload validation.
 - The runtime is large and general-purpose, so the reusable mechanism is easy to miss behind the breadth.
-- The current evidence is lifecycle and validation behavior, not mission-specific RF fault recovery.
 - Signal-processing workloads still need corpus and hardware-specific tuning.
 
 Hidden costs and failure modes:
 
 - Unlocking the wrong thread can deadlock reconfiguration.
 - A bad restart can rebuild a valid graph that is still semantically wrong for the intended RF chain.
-- Broader scheduler/runtime complexity means more operational variability than a narrow domain runtime.
+- Equality still ignores buffer-type comparison, so code that depends on buffer types must not assume signature equality is complete.
 
 Adoption experiment:
 
-Run a live flowgraph, lock it, swap in a new block chain, force a restart, and confirm the scheduler resumes without deadlock, lost buffers, or stale connections.
+Run a live flowgraph, compare old and new I/O signatures after reconfiguration, and confirm the scheduler resumes without deadlock while the signature formatter and equality checks continue to agree about the block contract.
 
 ## Candidate Patterns
 
+- `validated io_signature equality`
+- `stream-range formatter`
 - `lock-gated flowgraph restart`
-- `validated flat-flowgraph reconfiguration`
-- `scheduler recreation on unlock`
+
+## Previous Reviews
+
+The prior review covered flowgraph flattening, lock/unlock restart, and scheduler recreation. This update only tightens the block-contract side of the runtime; it does not replace the larger restart experiment.
