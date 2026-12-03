@@ -1730,26 +1730,24 @@
       "artifact_type": "repository",
       "external_artifacts": [],
       "runtime_paths": [
-        "hscontrol/poll.go",
+        "hscontrol/util/watch.go",
+        "hscontrol/util/watch_test.go",
+        "hscontrol/tasks.go",
+        "hscontrol/serve.go",
+        "hscontrol/serve_test.go",
         "hscontrol/policy/v2/policy.go",
-        "hscontrol/state/state.go",
-        "hscontrol/state/node_store.go",
-        "hscontrol/state/connect_test.go",
-        "hscontrol/state/auth_tagged_expiry_test.go",
-        "hscontrol/policy/v2/node_recompute_test.go",
-        "hscontrol/state/node_health_test.go",
-        "hscontrol/db/api_key.go",
-        "hscontrol/types/api_key.go"
+        "hscontrol/state/state.go"
       ],
       "operational_blockers": [
         "needs live reconnect-storm validation",
         "needs multi-node HA churn validation",
-        "tagged-node restart and reauth churn still need operational proof"
+        "tagged-node restart and reauth churn still need operational proof",
+        "needs live policy-file churn validation"
       ],
       "first_seen": "2026-09-13",
-      "last_reviewed": "2026-10-13",
-      "commit_reviewed": "cee9066e91156d51e47fad3ca6c6bbda743750f0",
-      "previous_commit_reviewed": "c90ba0f0d6f82fe79fc2da82d95561f0e2780628",
+      "last_reviewed": "2026-12-03",
+      "commit_reviewed": "76a4f1e6ddc475bbfa25f42118e561d5990f303c",
+      "previous_commit_reviewed": "cee9066e91156d51e47fad3ca6c6bbda743750f0",
       "categories": [
         "privacy networking",
         "policy control",
@@ -1772,9 +1770,9 @@
         "API-key ownership projection"
       ],
       "decision": "track",
-      "decision_reason": "Source and tests show policy compilation, session-aware connect/disconnect, tagged-node reauthentication, API-key ownership handling, and batched primary-election updates. The reusable control-plane mechanism remains strong, but it still needs live reconnect and HA churn validation before adoption.",
-      "revisit_reason": "Review after reconnect-storm, multi-node churn, or route-election behavior changes materially.",
-      "next_revisit_condition": "Revisit after a material change to reconnect handling, primary-route election, or policy recomputation."
+      "decision_reason": "Source and tests now show a symlink-aware policy-file watch, reload-on-save behavior, and refusal retry wiring on top of the existing reconnect/session model. The control-plane mechanism remains strong, but live reconnect and HA churn still need operational proof.",
+      "revisit_reason": "Review after reconnect-storm, multi-node churn, or policy-watch behavior changes materially.",
+      "next_revisit_condition": "Revisit after a material change to reconnect handling, primary-route election, or policy-file watching."
     },
     {
       "repository": "gnuradio/gnuradio",
@@ -1782,6 +1780,9 @@
       "artifact_type": "repository",
       "external_artifacts": [],
       "runtime_paths": [
+        "gnuradio-runtime/lib/io_signature.cc",
+        "gnuradio-runtime/include/gnuradio/io_signature.h",
+        "gnuradio-runtime/lib/qa_io_signature.cc",
         "gnuradio-runtime/lib/top_block_impl.cc",
         "gnuradio-runtime/include/gnuradio/top_block.h",
         "gr-blocks/lib/qa_gr_top_block.cc",
@@ -1793,9 +1794,9 @@
         "signal-processing workloads still need corpus-specific tuning"
       ],
       "first_seen": "2026-09-16",
-      "last_reviewed": "2026-09-16",
-      "commit_reviewed": "aee9fd3f79389c4282a98e8d62c8405c73fd91df",
-      "previous_commit_reviewed": null,
+      "last_reviewed": "2026-12-03",
+      "commit_reviewed": "ce7ce9da09eb654bab51f2c62fc1a1437d6e92dd",
+      "previous_commit_reviewed": "aee9fd3f79389c4282a98e8d62c8405c73fd91df",
       "categories": [
         "flowgraph runtime",
         "scheduler reconfiguration",
@@ -1812,7 +1813,7 @@
         "scheduler recreation on unlock"
       ],
       "decision": "track",
-      "decision_reason": "Source and tests show flowgraph flattening, lock/unlock reconfiguration, restart semantics, and binding coverage. The reusable runtime mechanism is clear, but the restart path still needs live workload validation under fault conditions.",
+      "decision_reason": "Source and tests now show value-semantic io_signature equality plus formatter coverage, while the broader top-block runtime still provides lock-gated restart behavior. The reusable runtime mechanism is clear, but the restart path still needs live workload validation under fault conditions.",
       "revisit_reason": "Review after live restart, scheduler fault, or reconfiguration validation changes materially.",
       "next_revisit_condition": "Revisit after a material change to restart semantics, lock/unlock behavior, or scheduler recreation."
     },
@@ -2255,26 +2256,28 @@
       "artifact_type": "runtime",
       "external_artifacts": [],
       "runtime_paths": [
+        "MemoryProxy/src/request-prepare-adapter.ts",
+        "MemoryProxy/src/session-trace/index.ts",
         "MemoryProxy/src/index.ts",
         "MemoryProxy/src/server.ts",
-        "MemoryProxy/src/injection/pipeline.ts",
-        "MemoryProxy/src/pipeline/stages/session-init-orchestrate.ts",
-        "MemoryProxy/src/pipeline/stages/mem-command.ts",
-        "MemoryProxy/src/storage/sqlite-storage.ts",
-        "MemoryProxy/src/storage/fs-storage.ts"
+        "MemoryCore/src/core/scene/scene-extractor.ts",
+        "MemoryProxy/scripts/qa/p1-api-test.sh",
+        "MemoryProxy/scripts/qa/p1-dump-verify.py"
       ],
       "operational_blockers": [
         "needs live proxy validation against a real upstream and persistent backend",
-        "needs live proxy restart validation of hydrated initialized sessions"
+        "needs live proxy restart validation of hydrated initialized sessions",
+        "needs live request-preparation and scene-extraction validation"
       ],
       "first_seen": "2026-10-04",
-      "last_reviewed": "2026-10-10",
-      "commit_reviewed": "274e549069ad780e411d70e6fff51f6a977d81d3",
-      "previous_commit_reviewed": "8b86874a2daea49e3ff0fb53d699203146c5c77d",
+      "last_reviewed": "2026-12-03",
+      "commit_reviewed": "db13b442f425cbb0f1ff23531cc3ee28f1d08520",
+      "previous_commit_reviewed": "274e549069ad780e411d70e6fff51f6a977d81d3",
       "categories": [
         "context engineering",
         "proxy orchestration",
-        "memory injection"
+        "memory injection",
+        "session tracing"
       ],
       "maturity": "track",
       "novelty_score": 4,
@@ -2292,9 +2295,9 @@
         "content-only memory clear"
       ],
       "decision": "track",
-      "decision_reason": "The proxy splits bootstrap, route gating, request rewriting, session recovery, memory commands, and storage backends into reusable stages. QA scripts cover the main flows, but the live upstream/backend path still needs operational validation.",
-      "revisit_reason": "Revisit after a live backend run or a material pipeline/storage refactor.",
-      "next_revisit_condition": "Revisit when end-to-end proxy traffic is validated on a real deployment or the pipeline/storage contract changes materially."
+      "decision_reason": "Release v2.0.4 adds an opaque request-preparation bridge, session-trace upload/indexing, and scene extraction. The reusable mechanism remains strong, but it still needs a live upstream/persistent-backend run and restart validation before adoption.",
+      "revisit_reason": "Review after live upstream/backend validation or after a material change to request-preparation, session tracing, or scene extraction.",
+      "next_revisit_condition": "Revisit after a material change to the request-preparation bridge, session tracing, scene extraction, or proxy restart semantics."
     },
     {
       "repository": "Topdu/OpenOCR",

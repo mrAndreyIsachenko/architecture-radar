@@ -1,91 +1,86 @@
 # juanfont/headscale
 
 - Repository: https://github.com/juanfont/headscale
-- Review date: 2026-10-13
-- Current commit reviewed: `cee9066e91156d51e47fad3ca6c6bbda743750f0`
-- Commit date: 2026-10-13T05:01:46Z
+- Review date: 2026-12-03
+- Current commit reviewed: `76a4f1e6ddc475bbfa25f42118e561d5990f303c`
+- Commit date: 2026-12-03T02:29:17+01:00
 - Branch: `main`
-- Previous commit reviewed: `c90ba0f0d6f82fe79fc2da82d95561f0e2780628`
-- Material changes since previous review: adds tagged-node reauth expiry guards, reused-user-preauth-key recovery, API-key prefix/expiry/user-assignment handling, and refreshed reconnect/health tests while keeping the bounded peer-recompute gate intact.
+- Previous commit reviewed: `cee9066e91156d51e47fad3ca6c6bbda743750f0`
+- Material changes since previous review: adds a policy-file watch loop that reloads file-backed ACL policy on save, retries refused policy updates when the backing users change, and adds watcher/server shutdown tests.
 - Decision: track
 
 ## Problem Fit
 
-This repository informs `privacy-networking-vpn`, especially reconnect recovery, route approval, tagged-node reauthentication, and control-plane behavior when policy or node health changes. The reusable mechanism is the combination of policy compilation, node-store snapshots, auth-path ownership handling, and session-aware connect/disconnect logic that keeps peer recomputation bounded.
+This repository informs `privacy-networking-vpn`, especially reconnect recovery, route approval, tagged-node reauthentication, and control-plane behavior when policy or node health changes. The reusable mechanism is the combination of policy compilation, node-store snapshots, auth-path ownership handling, session-aware connect/disconnect logic, and live policy-file watching that keeps peer recomputation bounded.
 
 ## Verified Flow
 
-`PolicyManager::NewPolicyManager` parses and validates policy, resolves user references, compiles filter and grant structures, and caches the derived peer/filter artifacts -> `HandleNodeFromAuthPath` loads the cached registration, resolves the user, serializes by machine key, and either updates the existing node or creates a new one while preserving tag ownership and policy refresh ordering -> `HandleNodeFromPreAuthKey` reuses tagged nodes on legitimate restart, rejects ambiguous machine-key ownership, and only re-validates spent keys when the reauth path actually changes ownership or key state -> `db.ValidateAPIKey` / `AuthenticateAPIKey` parse prefixed or legacy API keys and enforce expiry/user ownership -> `State.Connect` increments the node session epoch, marks the node online, clears unhealthy state, emits a lightweight online change, and only emits a policy recompute when the node role requires it -> `State.Disconnect` decrements active sessions, only marks offline when the last live session ends, persists last-seen data, and emits the minimal offline change plus policy recompute when needed -> `State.BatchSetNodeHealth` applies health flips atomically and runs primary-route election once after the batch -> `auth_tagged_expiry_test.go`, `connect_test.go`, `node_recompute_test.go`, and `node_health_test.go` exercise tagged reauth expiry, reused-user PAK restart behavior, ordinary reconnects, relay/subnet-router recompute gates, and batched health invariants.
+`hscontrol/util/watch.go` walks the whole path chain, keeps the nearest live ancestor watched, hashes the file contents, and coalesces bursty writes into a single reload signal -> `hscontrol/tasks.go` installs the policy watch only for file-backed policy, reloads policy on save, and retries refused updates when the backing users change -> `hscontrol/tasks.go` keeps expiry, HA probing, and extra-record updates on independent timers so the watch does not block them -> `hscontrol/util/watch_test.go` and `hscontrol/serve_test.go` cover rename-over, burst, symlink swap, and shutdown/bind-error behavior.
 
-- E1 source verified: `hscontrol/policy/v2/policy.go:32-103,198-240` implements policy validation, cache invalidation, auto-approver resolution, and the peer-recompute classification gate.
-- E1 source verified: `hscontrol/state/state.go:2379-2540,2574-2725` implements auth-path node updates, tagged-node recovery, preauth-key restart behavior, and policy refresh ordering.
-- E1 source verified: `hscontrol/db/api_key.go:28-220` implements API-key creation, expiry, authentication, prefix parsing, and owner assignment.
-- E1 source verified: `hscontrol/types/api_key.go:13-63` implements masked logging for API-key identity and expiration metadata.
-- E1 source verified: `hscontrol/state/state.go:651-760,1470-1581` implements connect/disconnect session handling, approved-route persistence, batched node-health updates, and API-key passthrough helpers.
-- E2 test verified: `hscontrol/state/connect_test.go:56-209,238-275` covers ordinary reconnects, relay-target recompute, subnet-router recompute, and out-of-order disconnect safety.
-- E2 test verified: `hscontrol/policy/v2/node_recompute_test.go:12-132` pins which node roles force peer recomputation.
-- E2 test verified: `hscontrol/state/node_health_test.go:69-85` confirms unchanged health writes skip publication.
-- E2 test verified: `hscontrol/state/auth_tagged_expiry_test.go:20-239` covers tagged reauth expiry retention, reused-user one-shot-key restart behavior, and expired-node key reuse guards.
+- E1 source verified: `hscontrol/util/watch.go:31-171` implements the quiet/latest timers, symlink-aware rewatching, and content-hash change detection.
+- E1 source verified: `hscontrol/tasks.go:21-73` installs the policy-file watch and reload-on-save path.
+- E1 source verified: `hscontrol/tasks.go:75-194` keeps expiry, HA probing, and extra-record updates on independent channels and timers.
+- E2 test verified: `hscontrol/util/watch_test.go:1-220` covers write-in-place, rename-over, removal, reappearance, burst coalescing, and symlink swap behavior.
+- E2 test verified: `hscontrol/serve_test.go:167-220` covers listener bind failures and confirms Serve returns instead of aborting the process.
 
 ## Architecture
 
 Principal components:
 
-- Policy manager that compiles ACLs, grants, auto-approvers, and SSH policy.
-- NodeStore copy-on-write snapshot with atomic batched writes and route-election state.
-- State layer that coordinates connect/disconnect, approved routes, auth-path reauth, and health updates.
-- API-key parsing and projection helpers that normalize expiry and owner identity.
-- Property and integration tests that pin reconnect, tagged reauth, and HA election behavior.
+- Policy-file watch bridge for file-backed ACL reloads.
+- Scheduled task loop that keeps expiry, HA probing, and extra-record updates isolated from policy watching.
+- State layer that still handles reconnect/session ownership and primary-route election.
+- Watcher and server tests that pin file replacement, symlink swap, and shutdown behavior.
 
-Most interesting mechanism: reconnect recovery is session-aware rather than epoch-only, and the auth path is ownership-aware rather than key-string-only. A node only goes offline when the last session is released, and tagged-node reauth, spent preauth keys, and API-key expiry rules all preserve the distinction between ordinary reconnects and ownership-changing transitions.
+Most interesting mechanism: the watcher is not a simple inode poller. It tracks the full symlink chain, keeps the nearest live ancestor watched, hashes the file it actually reads, and only then calls reload. That keeps file-backed policy hot-reloadable even when the file is replaced through config-map or symlink indirection.
 
-Baseline comparison: a simpler control plane would treat every reconnect or auth callback as a fresh node lifecycle event. Headscale narrows the fan-out, keeps ordinary reconnects lightweight, and preserves machine identity when the same node legitimately reauthenticates or retags.
+Baseline comparison: a simpler control plane would require a signal or would only watch the file inode directly. Headscale keeps file-backed policy hot-reloadable without losing the reconnect/session semantics already present in the state machine.
 
 ## Reuse Guidance
 
 Reusable:
 
-- Separate ordinary reconnects from topology-changing reconnects.
-- Use a session count, not only a last-epoch check, to avoid stranding a node online after out-of-order disconnects.
-- Preserve tagged-node ownership and key-expiry semantics across restart and reauth paths.
-- Batch HA health flips so primary election sees the post-batch state only.
-- Keep policy compilation caches explicit and invalidate them only when the derived artifacts actually change.
+- Use a path-chain watcher when the policy file can live behind symlinks or replaced directories.
+- Hash the watched content, not just the event stream, so byte-identical rewrites do not get ignored.
+- Keep policy reload and reconnect/state management separate.
+- Retry refused policy changes through an explicit signal rather than coupling that logic to the main reload path.
 
 Do not copy:
 
-- Do not copy the NodeStore snapshot layout without understanding the surrounding policy and DB contracts.
-- Do not assume the recompute gates are sufficient without real reconnect churn and multi-node validation.
-- Do not treat the property tests as a substitute for live overlay recovery.
+- Do not copy the file-watcher semantics unless you actually need symlink and directory replacement handling.
+- Do not assume policy reload alone proves reconnect correctness.
+- Do not treat the watcher tests as a substitute for live multi-node churn.
 
 ## Quality, Limits, And Adoption Conditions
 
 Production-quality signals:
 
-- The control plane distinguishes ordinary peer patches from expensive recompute paths.
-- Route approval, connect/disconnect, auth-path restart behavior, and HA health all have tests that codify the intended invariants.
-- NodeStore write batching and snapshot replacement are explicit rather than accidental.
+- The watcher is tested for rename, directory replacement, and symlink swap cases instead of only the happy path.
+- Reload failures keep the last valid policy in force rather than leaving the server in an unknown state.
+- The shutdown path waits for the watch and retry goroutines to end cleanly.
 
 Experimental or incomplete for our needs:
 
-- The source evidence is strong, but live reconnect storms, mixed-role HA recovery, and tagged-node restart churn still need runtime validation.
-- The current code assumes the policy and node-store layers remain coherent under concurrent churn; that is well motivated but still deserves fault-injection proof.
-- The policy layer is broad and can become coupling-heavy if reused without the rest of the state machine.
+- The live reconnect storm / multi-node churn validation is still open.
+- The policy watch makes file-backed policy more ergonomic, but it does not prove policy correctness under concurrent overlay churn.
+- The watcher is generic; the remaining adoption risk is still in the control-plane behavior, not the file monitor.
 
 Hidden costs and failure modes:
 
-- A stale unhealthy bit or stale primary assignment can mislead peer routing if health and disconnect paths diverge.
-- Too many recompute triggers would reintroduce CPU-heavy fan-out on reconnect storms.
-- Tagged-node reauth and spent-key restart paths are security-sensitive: a bad ownership decision can either strand a valid node or silently authorize the wrong one.
+- A file that is replaced too quickly can still flap between old and new bytes if the source keeps changing.
+- The policy retry loop can hide churn if operators only watch success logs.
+- Live policy reloads increase the importance of keeping the last-good policy readable and auditable.
 
 Adoption experiment:
 
-Run a small tailnet with one ordinary node and one subnet-router or relay target, inject reconnect storms plus overlapping disconnects, and then re-authenticate a tagged node with a reused preauth key to confirm ordinary reconnects stay lightweight while topology-changing nodes still trigger exactly one recompute and tagged reauth stays keyed to the same machine identity.
+Run a tailnet with file-backed policy, inject reconnect storms plus policy-file rewrites and a refused policy update, and confirm the reload path stays on the last valid policy until the watch settles and the retry signal succeeds.
 
 ## Candidate Patterns
 
-- `reconnect-safe route approval propagation`
-- `session-epoch gated reconnect recovery`
-- `atomic HA primary-election batch`
-- `policy-driven peer-recompute gate`
-- `tagged-node reauthentication guard`
-- `API-key ownership projection`
+- `symlink-aware policy-file watch`
+- `content-hash reload gate`
+- `policy-retry side channel`
+
+## Previous Reviews
+
+The earlier review covered tagged-node reauth expiry guards and reconnect behavior. The current review adds policy-file watching and reload-on-save behavior; the reconnect and HA churn experiment remains in the backlog.
