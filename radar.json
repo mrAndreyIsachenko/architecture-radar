@@ -571,9 +571,9 @@
       "repository": "docling-project/docling",
       "URL": "https://github.com/docling-project/docling",
       "first_seen": "2026-08-08",
-      "last_reviewed": "2026-09-19",
-      "commit_reviewed": "890dd42d017497c955a56a1d2cfc3f0af5bc2aa9",
-      "previous_commit_reviewed": "8050c42be2b179504445cb8f3c75655e27cbb662",
+      "last_reviewed": "2026-12-06",
+      "commit_reviewed": "a0bd0155522ad8d058d78a642f65b7fb4335a652",
+      "previous_commit_reviewed": "890dd42d017497c955a56a1d2cfc3f0af5bc2aa9",
       "artifact_type": "repository",
       "external_artifacts": [],
       "runtime_paths": [
@@ -604,7 +604,7 @@
         "confidence aggregation across page outputs"
       ],
       "decision": "track",
-      "decision_reason": "Docling provides a reusable threaded PDF conversion path with explicit timeout handling, partial-success recovery, page-number retention, and confidence aggregation. The refreshed head keeps that reusable mechanism intact without changing the decision.",
+      "decision_reason": "Docling provides a reusable threaded PDF conversion path with explicit timeout handling, partial-success recovery, page-number retention, and confidence aggregation. The refreshed head adds a chart-category export fix while leaving the reusable conversion mechanism intact.",
       "revisit_reason": "Revisit if the pipeline, backend adapters, or confidence aggregation semantics materially change.",
       "next_revisit_condition": "Revisit after a material change to page retention, timeout recovery, confidence aggregation, or backend behavior."
     },
@@ -1747,9 +1747,9 @@
         "tagged-node restart and reauth churn still need operational proof"
       ],
       "first_seen": "2026-09-13",
-      "last_reviewed": "2026-10-13",
-      "commit_reviewed": "cee9066e91156d51e47fad3ca6c6bbda743750f0",
-      "previous_commit_reviewed": "c90ba0f0d6f82fe79fc2da82d95561f0e2780628",
+      "last_reviewed": "2026-12-06",
+      "commit_reviewed": "9597398856d5812bef8a4199c9733626fd07ba99",
+      "previous_commit_reviewed": "cee9066e91156d51e47fad3ca6c6bbda743750f0",
       "categories": [
         "privacy networking",
         "policy control",
@@ -1772,7 +1772,7 @@
         "API-key ownership projection"
       ],
       "decision": "track",
-      "decision_reason": "Source and tests show policy compilation, session-aware connect/disconnect, tagged-node reauthentication, API-key ownership handling, and batched primary-election updates. The reusable control-plane mechanism remains strong, but it still needs live reconnect and HA churn validation before adoption.",
+      "decision_reason": "Source and tests show policy compilation, session-aware connect/disconnect, tagged-node reauthentication, API-key ownership handling, and batched primary-election updates. The refreshed head only changes exit-node suggestion mapping, so the reconnect and HA churn mechanism remains intact and still needs live validation.",
       "revisit_reason": "Review after reconnect-storm, multi-node churn, or route-election behavior changes materially.",
       "next_revisit_condition": "Revisit after a material change to reconnect handling, primary-route election, or policy recomputation."
     },
@@ -2216,8 +2216,8 @@
         "needs live process-kill and restart validation on the same semantic checkpoint path"
       ],
       "first_seen": "2026-10-04",
-      "last_reviewed": "2026-10-13",
-      "commit_reviewed": "d743267388641bc76f17c45ce8b4c231aed1d32c",
+      "last_reviewed": "2026-12-06",
+      "commit_reviewed": "da0d9842537f4ce472691d53ad9467eaa5a0b0a8",
       "previous_commit_reviewed": "d743267388641bc76f17c45ce8b4c231aed1d32c",
       "categories": [
         "agent runtime",
@@ -2245,7 +2245,7 @@
         "single-writer JSONL session store"
       ],
       "decision": "track",
-      "decision_reason": "The runtime flushes durable session state before model and top-level tool dispatch, persists sandbox mode as replayable session state, and backs the contract with JSONL generation storage plus lease checks. The mechanism is reusable, but it still needs a live process-kill and restart proof on the same session ledger.",
+      "decision_reason": "The current release keeps the same semantic checkpoint barrier, durable JSONL session store, and sandbox-mode replay contract while advancing the repository to the dsh-v0.2.3-alpha.4 release merge. The mechanism is still reusable, but it still needs a live process-kill and restart proof on the same session ledger.",
       "revisit_reason": "Revisit after a material change to checkpoint policy, session persistence, or sandbox replay semantics.",
       "next_revisit_condition": "Revisit after a material change to session flush-before-dispatch, JSONL storage, or restart-recovery behavior."
     },
@@ -2268,9 +2268,9 @@
         "needs live proxy restart validation of hydrated initialized sessions"
       ],
       "first_seen": "2026-10-04",
-      "last_reviewed": "2026-10-10",
-      "commit_reviewed": "274e549069ad780e411d70e6fff51f6a977d81d3",
-      "previous_commit_reviewed": "8b86874a2daea49e3ff0fb53d699203146c5c77d",
+      "last_reviewed": "2026-12-06",
+      "commit_reviewed": "b388ad7da4080b0edf1ea26276b0b3727b0ead49",
+      "previous_commit_reviewed": "274e549069ad780e411d70e6fff51f6a977d81d3",
       "categories": [
         "context engineering",
         "proxy orchestration",
@@ -2292,7 +2292,7 @@
         "content-only memory clear"
       ],
       "decision": "track",
-      "decision_reason": "The proxy splits bootstrap, route gating, request rewriting, session recovery, memory commands, and storage backends into reusable stages. QA scripts cover the main flows, but the live upstream/backend path still needs operational validation.",
+      "decision_reason": "The current head keeps the proxy split between bootstrap, route gating, request rewriting, session recovery, memory commands, and storage backends, while refreshing the server-team stats path. QA scripts still cover the main flows, but the live upstream/backend path still needs operational validation.",
       "revisit_reason": "Revisit after a live backend run or a material pipeline/storage refactor.",
       "next_revisit_condition": "Revisit when end-to-end proxy traffic is validated on a real deployment or the pipeline/storage contract changes materially."
     },

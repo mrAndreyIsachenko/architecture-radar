@@ -1,12 +1,12 @@
 # docling-project/docling
 
 - Repository: https://github.com/docling-project/docling
-- Review date: 2026-09-19
-- Current commit reviewed: `890dd42d017497c955a56a1d2cfc3f0af5bc2aa9`
-- Commit date: 2026-09-18T09:18:30Z
+- Review date: 2026-12-06
+- Current commit reviewed: `a0bd0155522ad8d058d78a642f65b7fb4335a652`
+- Commit date: 2026-12-05T00:23:27Z
 - Branch: `main`
-- Previous commit reviewed: `8050c42be2b179504445cb8f3c75655e27cbb662`
-- Material changes since previous review: version bump to 2.129.0 and refreshed current-head verification; the threaded PDF pipeline and recovery model remain the same mechanism.
+- Previous commit reviewed: `890dd42d017497c955a56a1d2cfc3f0af5bc2aa9`
+- Material changes since previous review: the current head fixes multi-level chart categories in docx/xlsx/pptx exports; the threaded PDF pipeline, timeout handling, and partial-success model remain the same mechanism.
 - Decision: track
 
 ## Problem Fit

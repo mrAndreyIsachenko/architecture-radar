@@ -1,12 +1,12 @@
 # juanfont/headscale
 
 - Repository: https://github.com/juanfont/headscale
-- Review date: 2026-10-13
-- Current commit reviewed: `cee9066e91156d51e47fad3ca6c6bbda743750f0`
-- Commit date: 2026-10-13T05:01:46Z
+- Review date: 2026-12-06
+- Current commit reviewed: `9597398856d5812bef8a4199c9733626fd07ba99`
+- Commit date: 2026-12-04T16:04:13+01:00
 - Branch: `main`
-- Previous commit reviewed: `c90ba0f0d6f82fe79fc2da82d95561f0e2780628`
-- Material changes since previous review: adds tagged-node reauth expiry guards, reused-user-preauth-key recovery, API-key prefix/expiry/user-assignment handling, and refreshed reconnect/health tests while keeping the bounded peer-recompute gate intact.
+- Previous commit reviewed: `cee9066e91156d51e47fad3ca6c6bbda743750f0`
+- Material changes since previous review: the current head changes the mapper's `suggest-exit-node` handling, but the reconnect, tagged-node, and route-approval control-plane mechanism remains the same reusable path.
 - Decision: track
 
 ## Problem Fit

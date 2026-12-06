@@ -1,12 +1,12 @@
 # TencentCloud/TencentDB-Agent-Memory
 
 - Repository: https://github.com/TencentCloud/TencentDB-Agent-Memory
-- Review date: 2026-10-10
-- Current commit reviewed: `274e549069ad780e411d70e6fff51f6a977d81d3`
-- Commit date: 2026-10-10T10:31:39+08:00
+- Review date: 2026-12-06
+- Current commit reviewed: `b388ad7da4080b0edf1ea26276b0b3727b0ead49`
+- Commit date: 2026-12-02T20:45:29+08:00
 - Branch: `feat/server_team`
-- Previous commit reviewed: `8b86874a2daea49e3ff0fb53d699203146c5c77d`
-- Material changes since previous review: The earlier review covered layered session recovery; this review examines marker-gated request rewriting, session-init orchestration, and outbound-body verification.
+- Previous commit reviewed: `274e549069ad780e411d70e6fff51f6a977d81d3`
+- Material changes since previous review: the current head refreshes the server-team stats and community-data refresh path, while the proxy pipeline, session-init orchestration, and session-trace machinery remain the same reusable mechanism.
 - Decision: track
 
 ## Problem Fit
