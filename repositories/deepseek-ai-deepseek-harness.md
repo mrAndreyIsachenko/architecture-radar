@@ -1,12 +1,12 @@
 # deepseek-ai/deepseek-harness
 
 - Repository: https://github.com/deepseek-ai/deepseek-harness
-- Review date: 2026-10-13
-- Current commit reviewed: `d743267388641bc76f17c45ce8b4c231aed1d32c`
-- Commit date: 2026-10-09T17:31:32+08:00
+- Review date: 2026-12-06
+- Current commit reviewed: `da0d9842537f4ce472691d53ad9467eaa5a0b0a8`
+- Commit date: 2026-12-05T20:54:56+08:00
 - Branch: `master`
 - Previous commit reviewed: `d743267388641bc76f17c45ce8b4c231aed1d32c`
-- Material changes since previous review: no upstream commit change since 2026-10-10. This additional source review examines checkpoint-before-dispatch and sandbox-mode replay at the same pinned commit; the earlier review examined the synchronous SDK and bundled-runtime lifecycle.
+- Material changes since previous review: the current head advances to the `dsh-v0.2.3-alpha.4` release merge, but the reusable mechanism remains the same checkpoint-before-dispatch barrier, durable JSONL session store, and sandbox-mode replay path.
 - Decision: track
 
 ## Problem Fit
