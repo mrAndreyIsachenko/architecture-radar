@@ -245,3 +245,10 @@ Sell-before-build. The paid workflow is already visible, the buyer is reachable,
 - M2 repeated pain: the frontend migration issue and docs continue to show verification and boundary-work that teams wire by hand.
 - M3 competitor proof: the public API migration, deployment pages, and customer-facing docs confirm that the workflow remains actively sold in 2026.
 - No new paid pilot or inbound buyer request surfaced this week, so the opportunity remains sell-before-build rather than promoting to build.
+
+## 2026-12-08 Signal Check
+- M1 paid demand: the current DevPortal, Pro API migration page, and API discovery update still expose explicit paid explorer and multichain API spend, with free and paid tiers still visible for production users.
+- M2 repeated pain: the live issue feed still shows websocket drops, indexing stalls, and verification/setup questions that teams need to reconcile by hand.
+- M3 competitor proof: the DevPortal, MCP surface, and v12 release show that buyers keep consuming Blockscout data across explorer, wallet, and agent workflows.
+- M4 workaround evidence: teams still combine docs, API keys, framework verification paths, and indexer settings manually at the boundary.
+- Decision: carried-forward sell-before-build; no paid pilot, inbound buyer request, or procurement signal surfaced on 2026-12-08.
