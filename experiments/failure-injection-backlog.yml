@@ -430,3 +430,45 @@ items:
     status: open
     created: 2026-09-28
     last_updated: 2026-09-28
+
+  - id: 2026-12-09-summonlabs-agent-runtime-failure-injection
+    family: ai-llm-systems
+    source_report: reports/2026-12-09.md
+    source_repository: summonlabs/Agent-Runtime
+    mechanism: authoritative action commit gate with durable side-effect ambiguity tracking
+    evidence_gap: Source and tests show save/load, recovery, and commit validation, but the review did not validate a live process-kill and restart cycle on the same ledger.
+    validation_type: failure-injection
+    proposed_validation: Kill the runtime after a request prefix or top-level tool call has been flushed, restart the same session ledger, and confirm the same prefix and side-effect state reappear without duplicate execution.
+    success_condition: The restarted runtime rehydrates the same durable state, preserves ambiguity instead of inventing safety, and never commits a duplicate side effect.
+    priority: high
+    status: open
+    created: 2026-12-09
+    last_updated: 2026-12-09
+
+  - id: 2026-12-09-greatv-oar-ocr-runtime
+    family: document-ai-ocr
+    source_report: reports/2026-12-09.md
+    source_repository: GreatV/oar-ocr
+    mechanism: layout-first document parsing with structured export paths
+    evidence_gap: Source and tests show backend wiring, layout-first parsing, and structured exports, but the review did not validate a mixed real-document runtime run under OCR and layout pressure.
+    validation_type: runtime
+    proposed_validation: Run a mixed PDF corpus with tables, formulas, charts, and malformed pages, then compare page ordering, Markdown, DocLang, and page-JSON outputs against the expected page-level structure.
+    success_condition: Page ordering stays stable, structured exports remain aligned with the source document, and partial failures do not corrupt the output model.
+    priority: medium
+    status: open
+    created: 2026-12-09
+    last_updated: 2026-12-09
+
+  - id: 2026-12-09-nasa-nos3-operational
+    family: satellites-space-systems
+    source_report: reports/2026-12-09.md
+    source_repository: nasa/nos3
+    mechanism: mission-configured launch matrix with respawned FSW recovery
+    evidence_gap: Source shows mission-driven launch composition and respawn recovery, but the review did not validate an integrated launch/system-test run on the current mission stack.
+    validation_type: operational
+    proposed_validation: Run the current mission configuration, bring up the launch stack, execute the system test, kill the FSW mid-run, and confirm the respawn loop plus telemetry counters recover coherently.
+    success_condition: The launch matrix builds the expected topology, the FSW respawns after failure, and command/telemetry counters continue to advance without manual repair.
+    priority: medium
+    status: open
+    created: 2026-12-09
+    last_updated: 2026-12-09
