@@ -1,91 +1,84 @@
 # juanfont/headscale
 
 - Repository: https://github.com/juanfont/headscale
-- Review date: 2026-10-13
-- Current commit reviewed: `cee9066e91156d51e47fad3ca6c6bbda743750f0`
-- Commit date: 2026-10-13T05:01:46Z
+- Review date: 2026-12-12
+- Current commit reviewed: `fbb8d7ff1553bed7be2bb285fad42ac910f6b83c`
+- Commit date: 2026-12-10T12:33:32Z
 - Branch: `main`
-- Previous commit reviewed: `c90ba0f0d6f82fe79fc2da82d95561f0e2780628`
-- Material changes since previous review: adds tagged-node reauth expiry guards, reused-user-preauth-key recovery, API-key prefix/expiry/user-assignment handling, and refreshed reconnect/health tests while keeping the bounded peer-recompute gate intact.
+- Previous commit reviewed: `cee9066e91156d51e47fad3ca6c6bbda743750f0`
+- Material changes since previous review: The current head answers rejected registrations with the refusal reason, and OIDC tag refusals now return a user-visible 400 with the same reason. The reconnect/policy model remains intact.
 - Decision: track
 
 ## Problem Fit
 
-This repository informs `privacy-networking-vpn`, especially reconnect recovery, route approval, tagged-node reauthentication, and control-plane behavior when policy or node health changes. The reusable mechanism is the combination of policy compilation, node-store snapshots, auth-path ownership handling, and session-aware connect/disconnect logic that keeps peer recomputation bounded.
+This repository informs `privacy-networking-vpn`, especially reconnect recovery, route approval, tagged-node reauthentication, and control-plane behavior when policy or node health changes. The reusable mechanism in this head is verdict propagation to the waiting client: the control plane now surfaces a definitive refusal instead of restarting the login flow.
 
 ## Verified Flow
 
-`PolicyManager::NewPolicyManager` parses and validates policy, resolves user references, compiles filter and grant structures, and caches the derived peer/filter artifacts -> `HandleNodeFromAuthPath` loads the cached registration, resolves the user, serializes by machine key, and either updates the existing node or creates a new one while preserving tag ownership and policy refresh ordering -> `HandleNodeFromPreAuthKey` reuses tagged nodes on legitimate restart, rejects ambiguous machine-key ownership, and only re-validates spent keys when the reauth path actually changes ownership or key state -> `db.ValidateAPIKey` / `AuthenticateAPIKey` parse prefixed or legacy API keys and enforce expiry/user ownership -> `State.Connect` increments the node session epoch, marks the node online, clears unhealthy state, emits a lightweight online change, and only emits a policy recompute when the node role requires it -> `State.Disconnect` decrements active sessions, only marks offline when the last live session ends, persists last-seen data, and emits the minimal offline change plus policy recompute when needed -> `State.BatchSetNodeHealth` applies health flips atomically and runs primary-route election once after the batch -> `auth_tagged_expiry_test.go`, `connect_test.go`, `node_recompute_test.go`, and `node_health_test.go` exercise tagged reauth expiry, reused-user PAK restart behavior, ordinary reconnects, relay/subnet-router recompute gates, and batched health invariants.
+`handleRegister()` waits on the parked follow-up registration -> when the verdict is `state.ErrAuthRequestRejected`, it returns a `RegisterResponse` with `Error` set instead of minting a new `AuthURL` -> the waiting client receives the refusal and stops waiting -> `AuthProviderOIDC.handleRegistration()` passes through `state.ErrRequestedTagsInvalidOrNotPermitted` as a user-facing 400 instead of a generic 500 -> `auth_test.go`, `oidc_test.go`, and `servertest/apiv0_authrequests_test.go` exercise the direct follow-up path, the OIDC refusal path, and the real client path.
 
-- E1 source verified: `hscontrol/policy/v2/policy.go:32-103,198-240` implements policy validation, cache invalidation, auto-approver resolution, and the peer-recompute classification gate.
-- E1 source verified: `hscontrol/state/state.go:2379-2540,2574-2725` implements auth-path node updates, tagged-node recovery, preauth-key restart behavior, and policy refresh ordering.
-- E1 source verified: `hscontrol/db/api_key.go:28-220` implements API-key creation, expiry, authentication, prefix parsing, and owner assignment.
-- E1 source verified: `hscontrol/types/api_key.go:13-63` implements masked logging for API-key identity and expiration metadata.
-- E1 source verified: `hscontrol/state/state.go:651-760,1470-1581` implements connect/disconnect session handling, approved-route persistence, batched node-health updates, and API-key passthrough helpers.
-- E2 test verified: `hscontrol/state/connect_test.go:56-209,238-275` covers ordinary reconnects, relay-target recompute, subnet-router recompute, and out-of-order disconnect safety.
-- E2 test verified: `hscontrol/policy/v2/node_recompute_test.go:12-132` pins which node roles force peer recomputation.
-- E2 test verified: `hscontrol/state/node_health_test.go:69-85` confirms unchanged health writes skip publication.
-- E2 test verified: `hscontrol/state/auth_tagged_expiry_test.go:20-239` covers tagged reauth expiry retention, reused-user one-shot-key restart behavior, and expired-node key reuse guards.
+- E1 source verified: `hscontrol/auth.go:360-426` implements the parked follow-up wait, the rejection-reason return path, and the new-register fallback.
+- E1 source verified: `hscontrol/oidc.go:1139-1168` maps refused requested tags to a user-facing 400 with the refusal reason.
+- E2 test verified: `hscontrol/auth_test.go:786-825` covers the rejected-follow-up response contract.
+- E2 test verified: `hscontrol/oidc_test.go:2035-2068` covers refused requested tags and the reason-bearing HTTP error.
+- E2 test verified: `hscontrol/servertest/apiv0_authrequests_test.go:168-190` covers the real client/server rejection path.
 
 ## Architecture
 
 Principal components:
 
-- Policy manager that compiles ACLs, grants, auto-approvers, and SSH policy.
-- NodeStore copy-on-write snapshot with atomic batched writes and route-election state.
-- State layer that coordinates connect/disconnect, approved routes, auth-path reauth, and health updates.
-- API-key parsing and projection helpers that normalize expiry and owner identity.
-- Property and integration tests that pin reconnect, tagged reauth, and HA election behavior.
+- Follow-up registration parking and verdict delivery.
+- OIDC registration and SSH-check handling.
+- Policy and auth-path state machinery that decides whether a node should be accepted, rejected, or restarted.
+- Generated-client and real-client tests that verify the refusal reason stays visible to the user.
 
-Most interesting mechanism: reconnect recovery is session-aware rather than epoch-only, and the auth path is ownership-aware rather than key-string-only. A node only goes offline when the last session is released, and tagged-node reauth, spent preauth keys, and API-key expiry rules all preserve the distinction between ordinary reconnects and ownership-changing transitions.
+Most interesting mechanism: the control plane now preserves the refusal reason all the way to the waiting client. A rejected follow-up does not restart the login flow, and the OIDC refusal path returns a 400 whose message is the actual cause of rejection.
 
-Baseline comparison: a simpler control plane would treat every reconnect or auth callback as a fresh node lifecycle event. Headscale narrows the fan-out, keeps ordinary reconnects lightweight, and preserves machine identity when the same node legitimately reauthenticates or retags.
+Baseline comparison: a simpler control plane would either re-park the follow-up or return a generic server failure. Headscale now makes the refusal explicit and terminates the flow when the decision is already final.
 
 ## Reuse Guidance
 
 Reusable:
 
-- Separate ordinary reconnects from topology-changing reconnects.
-- Use a session count, not only a last-epoch check, to avoid stranding a node online after out-of-order disconnects.
-- Preserve tagged-node ownership and key-expiry semantics across restart and reauth paths.
-- Batch HA health flips so primary election sees the post-batch state only.
-- Keep policy compilation caches explicit and invalidate them only when the derived artifacts actually change.
+- Return a decisive refusal reason to the waiting client instead of minting a new auth URL.
+- Preserve the user-visible cause when the control plane rejects an OIDC registration.
+- Keep the underlying policy and node-store machinery unchanged when only the auth verdict presentation changes.
 
 Do not copy:
 
-- Do not copy the NodeStore snapshot layout without understanding the surrounding policy and DB contracts.
-- Do not assume the recompute gates are sufficient without real reconnect churn and multi-node validation.
-- Do not treat the property tests as a substitute for live overlay recovery.
+- Do not depend on a follow-up loop that silently restarts after a rejection.
+- Do not turn a known refusal into a generic 500 page.
+- Do not assume this change covers reconnect churn; it only changes refusal delivery.
 
 ## Quality, Limits, And Adoption Conditions
 
 Production-quality signals:
 
-- The control plane distinguishes ordinary peer patches from expensive recompute paths.
-- Route approval, connect/disconnect, auth-path restart behavior, and HA health all have tests that codify the intended invariants.
-- NodeStore write batching and snapshot replacement are explicit rather than accidental.
+- The rejected-follow-up path is explicitly tested.
+- The OIDC refusal path is explicitly tested.
+- The real client/server path now learns the refusal reason instead of timing out on a stale auth URL.
 
 Experimental or incomplete for our needs:
 
-- The source evidence is strong, but live reconnect storms, mixed-role HA recovery, and tagged-node restart churn still need runtime validation.
-- The current code assumes the policy and node-store layers remain coherent under concurrent churn; that is well motivated but still deserves fault-injection proof.
-- The policy layer is broad and can become coupling-heavy if reused without the rest of the state machine.
+- The current change is narrower than the previous reconnect review; it improves refusal semantics, not reconnect recovery.
+- Live reconnect storms, mixed-role HA recovery, and tagged-node restart churn still need operational proof.
+- The control plane remains broad enough that policy and state updates can couple in subtle ways.
 
 Hidden costs and failure modes:
 
-- A stale unhealthy bit or stale primary assignment can mislead peer routing if health and disconnect paths diverge.
-- Too many recompute triggers would reintroduce CPU-heavy fan-out on reconnect storms.
-- Tagged-node reauth and spent-key restart paths are security-sensitive: a bad ownership decision can either strand a valid node or silently authorize the wrong one.
+- A stale follow-up loop can still waste time if the client ignores the refusal reason.
+- Tag refusal handling must stay consistent between the OIDC and non-OIDC paths.
+- The change only improves the user-visible rejection contract; it does not repair reconnect semantics by itself.
 
 Adoption experiment:
 
-Run a small tailnet with one ordinary node and one subnet-router or relay target, inject reconnect storms plus overlapping disconnects, and then re-authenticate a tagged node with a reused preauth key to confirm ordinary reconnects stay lightweight while topology-changing nodes still trigger exactly one recompute and tagged reauth stays keyed to the same machine identity.
+Run a registration rejection through both the follow-up and OIDC paths and confirm the client learns the refusal reason immediately instead of parking on a stale auth URL or seeing a generic server error.
 
 ## Candidate Patterns
 
-- `reconnect-safe route approval propagation`
-- `session-epoch gated reconnect recovery`
-- `atomic HA primary-election batch`
-- `policy-driven peer-recompute gate`
-- `tagged-node reauthentication guard`
-- `API-key ownership projection`
+- `rejection-reason follow-up response`
+- `OIDC refusal reason passthrough`
+
+## Previous Reviews
+
+The [2026-10-13 report](../reports/2026-10-13.md) examined tagged-node reauth expiry guards, reused-user preauth-key recovery, API-key prefix/expiry/user-assignment handling, and refreshed reconnect/health tests at `cee9066e91156d51e47fad3ca6c6bbda743750f0`. The [previous card](https://github.com/mrAndreyIsachenko/architecture-radar/blob/d1fe321f3a0a08355465a6407c86a683ed560/repositories/juanfont-headscale.md) preserves the older review at `c90ba0f0d6f82fe79fc2da82d95561f0e2780628`. This review adds refusal-reason propagation and leaves the reconnect validation gap open.
