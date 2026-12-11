@@ -79,7 +79,7 @@ items:
     priority: medium
     status: open
     created: 2026-09-16
-    last_updated: 2026-09-16
+    last_updated: 2026-12-12
 
   - id: 2026-09-19-docling-stage-timeout
     family: document-ai-ocr
@@ -93,7 +93,7 @@ items:
     priority: medium
     status: open
     created: 2026-09-19
-    last_updated: 2026-09-19
+    last_updated: 2026-12-12
 
   - id: 2026-09-19-defguard-reconnect-recovery
     family: privacy-networking-vpn
@@ -212,14 +212,14 @@ items:
     source_report: reports/2026-10-10.md
     source_repository: TencentCloud/TencentDB-Agent-Memory
     mechanism: marker-gated request rewrite pipeline
-    evidence_gap: Source and QA scripts cover route gating, memory injection, and reset behavior, but the review did not validate a live proxy deployment against a real upstream and persistent backend.
+    evidence_gap: Source and QA scripts cover route gating, memory injection, wiki-source import validation, and reset behavior, but the review did not validate a live proxy deployment against a real upstream and persistent backend.
     validation_type: operational
-    proposed_validation: Run the proxy with a live upstream and non-mocked storage backend, then exercise session init, memory injection, mem commands, and degraded health reporting under real traffic.
-    success_condition: Session-init, memory injection, and mem-command flows work end-to-end with a live backend, and the health endpoint only reports degraded storage when shared storage is actually unavailable.
+    proposed_validation: Run the proxy with a live upstream and non-mocked storage backend, then exercise session init, memory injection, wiki-source import selection, rename churn, mem commands, and degraded health reporting under real traffic.
+    success_condition: Session-init, memory injection, wiki-source import, and mem-command flows work end-to-end with a live backend, and the health endpoint only reports degraded storage when shared storage is actually unavailable.
     priority: high
     status: open
     created: 2026-10-10
-    last_updated: 2026-10-10
+    last_updated: 2026-12-12
 
   - id: 2026-10-10-cfs-cfdp-operational
     family: satellites-space-systems

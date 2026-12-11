@@ -571,12 +571,15 @@
       "repository": "docling-project/docling",
       "URL": "https://github.com/docling-project/docling",
       "first_seen": "2026-08-08",
-      "last_reviewed": "2026-09-19",
-      "commit_reviewed": "890dd42d017497c955a56a1d2cfc3f0af5bc2aa9",
-      "previous_commit_reviewed": "8050c42be2b179504445cb8f3c75655e27cbb662",
+      "last_reviewed": "2026-12-12",
+      "commit_reviewed": "0f18deff0c952840a599b8718a646b95865d2171",
+      "previous_commit_reviewed": "890dd42d017497c955a56a1d2cfc3f0af5bc2aa9",
       "artifact_type": "repository",
       "external_artifacts": [],
       "runtime_paths": [
+        "docling/backend/latex/backend.py",
+        "docling/backend/latex/utils/encoding.py",
+        "tests/test_latex/test_encoding.py",
         "docling/document_converter.py",
         "docling/pipeline/standard_pdf_pipeline.py",
         "tests/test_failed_pages.py",
@@ -584,10 +587,12 @@
       ],
       "operational_blockers": [
         "broad surface",
-        "backend/model combinations still need local validation"
+        "backend/model combinations still need local validation",
+        "mixed-quality LaTeX and PDF sources still need runtime validation"
       ],
       "categories": [
         "document parsing",
+        "LaTeX source decoding",
         "layout-aware extraction",
         "confidence propagation"
       ],
@@ -601,12 +606,14 @@
       "candidate_patterns": [
         "page-number-preserving partial-success pipeline",
         "timeout-bounded stage shutdown",
-        "confidence aggregation across page outputs"
+        "confidence aggregation across page outputs",
+        "BOM-aware LaTeX decode fallback",
+        "source-encoding detection before generic fallback"
       ],
       "decision": "track",
-      "decision_reason": "Docling provides a reusable threaded PDF conversion path with explicit timeout handling, partial-success recovery, page-number retention, and confidence aggregation. The refreshed head keeps that reusable mechanism intact without changing the decision.",
-      "revisit_reason": "Revisit if the pipeline, backend adapters, or confidence aggregation semantics materially change.",
-      "next_revisit_condition": "Revisit after a material change to page retention, timeout recovery, confidence aggregation, or backend behavior."
+      "decision_reason": "Docling provides a reusable threaded PDF conversion path with explicit timeout handling, partial-success recovery, page-number retention, and confidence aggregation. The refreshed head adds BOM-aware LaTeX source decoding on top of that existing pipeline without changing the overall decision.",
+      "revisit_reason": "Revisit if the pipeline, backend adapters, LaTeX decoding, or confidence aggregation semantics materially change.",
+      "next_revisit_condition": "Revisit after a material change to page retention, timeout recovery, confidence aggregation, LaTeX decoding, or backend behavior."
     },
     {
       "repository": "datalab-to/marker",
@@ -1747,9 +1754,9 @@
         "tagged-node restart and reauth churn still need operational proof"
       ],
       "first_seen": "2026-09-13",
-      "last_reviewed": "2026-10-13",
-      "commit_reviewed": "cee9066e91156d51e47fad3ca6c6bbda743750f0",
-      "previous_commit_reviewed": "c90ba0f0d6f82fe79fc2da82d95561f0e2780628",
+      "last_reviewed": "2026-12-12",
+      "commit_reviewed": "fbb8d7ff1553bed7be2bb285fad42ac910f6b83c",
+      "previous_commit_reviewed": "cee9066e91156d51e47fad3ca6c6bbda743750f0",
       "categories": [
         "privacy networking",
         "policy control",
@@ -1769,12 +1776,14 @@
         "atomic HA primary-election batch",
         "policy-driven peer-recompute gate",
         "tagged-node reauthentication guard",
-        "API-key ownership projection"
+        "API-key ownership projection",
+        "rejection-reason follow-up response",
+        "OIDC refusal reason passthrough"
       ],
       "decision": "track",
-      "decision_reason": "Source and tests show policy compilation, session-aware connect/disconnect, tagged-node reauthentication, API-key ownership handling, and batched primary-election updates. The reusable control-plane mechanism remains strong, but it still needs live reconnect and HA churn validation before adoption.",
-      "revisit_reason": "Review after reconnect-storm, multi-node churn, or route-election behavior changes materially.",
-      "next_revisit_condition": "Revisit after a material change to reconnect handling, primary-route election, or policy recomputation."
+      "decision_reason": "Source and tests show policy compilation, session-aware connect/disconnect, tagged-node reauthentication, API-key ownership handling, and batched primary-election updates. The refreshed head adds refusal-reason propagation for rejected follow-up registrations and OIDC tag refusals, while the reconnect model remains strong but still needs live validation.",
+      "revisit_reason": "Review after reconnect-storm, multi-node churn, or refusal-handling behavior changes materially.",
+      "next_revisit_condition": "Revisit after a material change to reconnect handling, primary-route election, policy recomputation, or auth refusal delivery."
     },
     {
       "repository": "gnuradio/gnuradio",
@@ -2255,6 +2264,13 @@
       "artifact_type": "runtime",
       "external_artifacts": [],
       "runtime_paths": [
+        "MemoryKnowledge/src/server.ts",
+        "MemoryKnowledge/src/wiki-source/routes.ts",
+        "MemoryKnowledge/src/wiki-source/import-runner.ts",
+        "MemoryKnowledge/src/wiki-source/wiki-importer.ts",
+        "MemoryKnowledge/src/store/wiki-service.ts",
+        "MemoryPanel/web/src/pages/WikiPage/components/wiki-import-result-dialog.tsx",
+        "MemoryKnowledge/src/wiki-source/import-selection.test.ts",
         "MemoryProxy/src/index.ts",
         "MemoryProxy/src/server.ts",
         "MemoryProxy/src/injection/pipeline.ts",
@@ -2265,14 +2281,16 @@
       ],
       "operational_blockers": [
         "needs live proxy validation against a real upstream and persistent backend",
+        "needs live wiki-source import validation against a real provider and persistent backend",
         "needs live proxy restart validation of hydrated initialized sessions"
       ],
       "first_seen": "2026-10-04",
-      "last_reviewed": "2026-10-10",
-      "commit_reviewed": "274e549069ad780e411d70e6fff51f6a977d81d3",
-      "previous_commit_reviewed": "8b86874a2daea49e3ff0fb53d699203146c5c77d",
+      "last_reviewed": "2026-12-12",
+      "commit_reviewed": "8dd01fedd2741b75503a1c0b8acd3beb69e97a50",
+      "previous_commit_reviewed": "274e549069ad780e411d70e6fff51f6a977d81d3",
       "categories": [
         "context engineering",
+        "evidence ingestion",
         "proxy orchestration",
         "memory injection"
       ],
@@ -2289,12 +2307,14 @@
         "atomic prefix-backed proxy KV",
         "layered session recovery chain",
         "durable session promotion after rebuild",
-        "content-only memory clear"
+        "content-only memory clear",
+        "stable external-id filename map",
+        "selection-validating wiki import pipeline"
       ],
       "decision": "track",
-      "decision_reason": "The proxy splits bootstrap, route gating, request rewriting, session recovery, memory commands, and storage backends into reusable stages. QA scripts cover the main flows, but the live upstream/backend path still needs operational validation.",
+      "decision_reason": "The repository still splits bootstrap, route gating, request rewriting, session recovery, memory commands, and storage backends into reusable stages. The refreshed head adds wiki-source import validation and stable external-id filename mapping on top of the existing control plane, but the live upstream/backend path still needs operational validation.",
       "revisit_reason": "Revisit after a live backend run or a material pipeline/storage refactor.",
-      "next_revisit_condition": "Revisit when end-to-end proxy traffic is validated on a real deployment or the pipeline/storage contract changes materially."
+      "next_revisit_condition": "Revisit when end-to-end proxy or wiki-source traffic is validated on a real deployment or the pipeline/storage contract changes materially."
     },
     {
       "repository": "Topdu/OpenOCR",
