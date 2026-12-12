@@ -2493,6 +2493,124 @@
       "decision_reason": "The sidecar boundary, discovery tools, and mesh integration test are source-backed and reusable, but fleet-scale churn still needs proof before adoption.",
       "revisit_reason": "Review after fleet validation or a material sidecar/mesh change.",
       "next_revisit_condition": "Revisit after a release or branch update that changes sidecar auth, discovery, or mesh tool invocation."
+    },
+    {
+      "repository": "summonlabs/Agent-Runtime",
+      "URL": "https://github.com/summonlabs/Agent-Runtime",
+      "first_seen": "2026-12-12",
+      "last_reviewed": "2026-12-12",
+      "commit_reviewed": "8c48ce61490662ce86b69d812d2e491a83892739",
+      "previous_commit_reviewed": null,
+      "categories": [
+        "agent runtime",
+        "durable workflows",
+        "recovery fencing"
+      ],
+      "maturity": "track",
+      "novelty_score": 4,
+      "relevance_score": 5,
+      "evidence_quality": "high",
+      "runtime_paths": [
+        "include/agent_runtime/runtime.hpp",
+        "src/runtime_impl.hpp",
+        "src/runtime_persist.cpp",
+        "src/runtime_dispatch.cpp",
+        "tests/test_persistence.cpp",
+        "tests/test_distributed.cpp"
+      ],
+      "operational_blockers": [
+        "needs live process-kill and restart validation on the same ledger"
+      ],
+      "extracted_patterns": [
+        "Evidence-Carrying Execution Envelopes"
+      ],
+      "candidate_patterns": [
+        "authority-fenced action lifecycle",
+        "checkpoint-validated recovery gate",
+        "durable runtime state projection"
+      ],
+      "decision": "track",
+      "decision_reason": "The dispatch path, persistence path, and recovery tests show a reusable runtime boundary that fences stale authority before side effects occur. The review still needs a live crash/restart proof on the same ledger before the mechanism can be treated as operationally proven.",
+      "revisit_reason": "Revisit after a live restart or failure-injection validation changes the confidence in the same-ledger recovery path.",
+      "next_revisit_condition": "Revisit after a process-kill and restart proof or a material change to the dispatch/recovery model."
+    },
+    {
+      "repository": "TIAIMM/ocr-pdf-rebuilder",
+      "URL": "https://github.com/TIAIMM/ocr-pdf-rebuilder",
+      "first_seen": "2026-12-12",
+      "last_reviewed": "2026-12-12",
+      "commit_reviewed": "f26221a045bcf44df0ade47fc4896e179b8ac290",
+      "previous_commit_reviewed": null,
+      "categories": [
+        "document AI",
+        "OCR",
+        "batch recovery"
+      ],
+      "maturity": "track",
+      "novelty_score": 4,
+      "relevance_score": 5,
+      "evidence_quality": "high",
+      "runtime_paths": [
+        "src/ocr_pdf_rebuilder/pipeline_orchestrator.py",
+        "src/ocr_pdf_rebuilder/batch_runner.py",
+        "src/ocr_pdf_rebuilder/page_recovery.py",
+        "src/ocr_pdf_rebuilder/task_lock.py",
+        "tests/test_checkpoint_integrity.py",
+        "tests/test_batch_and_process_stability.py"
+      ],
+      "operational_blockers": [
+        "needs live mixed-corpus runtime validation under OCR latency and memory pressure"
+      ],
+      "extracted_patterns": [
+        "Deferred Image Materialization"
+      ],
+      "candidate_patterns": [
+        "resumable OCR workspace",
+        "page-local repair fallback pipeline",
+        "task-locked batch publication"
+      ],
+      "decision": "track",
+      "decision_reason": "The workspace checkpointing, page-local repair, and batch summary code create a reusable resumable OCR pipeline. The review still lacks a live mixed-quality corpus run under realistic latency and memory pressure, so the mechanism remains source-backed rather than operationally proven.",
+      "revisit_reason": "Revisit after a live corpus run or a material change to the resumable OCR workspace and repair path.",
+      "next_revisit_condition": "Revisit after a mixed-corpus runtime validation or a parser/checkpoint change."
+    },
+    {
+      "repository": "UCC-Rocket-and-Space-Exploration/CosmoSoft",
+      "URL": "https://github.com/UCC-Rocket-and-Space-Exploration/CosmoSoft",
+      "first_seen": "2026-12-12",
+      "last_reviewed": "2026-12-12",
+      "commit_reviewed": "c4277847c2be509bee2f799ae7da3e76b7b6f991",
+      "previous_commit_reviewed": null,
+      "categories": [
+        "ground station",
+        "telemetry replay",
+        "mission persistence"
+      ],
+      "maturity": "track",
+      "novelty_score": 3,
+      "relevance_score": 4,
+      "evidence_quality": "high",
+      "runtime_paths": [
+        "src/services/telemetry/TelemetrySession.cpp",
+        "src/gui/FlightReplayController.cpp",
+        "src/services/persistence/FlightLogManager.cpp",
+        "tests/RecordedTelemetryTests.cpp",
+        "tests/FlightReplayControllerTests.cpp",
+        "tests/FlightLogManagerAtomicExportTests.cpp"
+      ],
+      "operational_blockers": [
+        "needs operational telemetry validation against live or emulated reconnect churn"
+      ],
+      "extracted_patterns": [],
+      "candidate_patterns": [
+        "bounded telemetry session envelope",
+        "timeline-anchored replay controller",
+        "transactional export commit"
+      ],
+      "decision": "track",
+      "decision_reason": "The telemetry session, replay controller, and export path form a reusable bounded ingest and replay envelope. The review still lacks operational proof against live telemetry or reconnect churn, so the finding remains source-backed only.",
+      "revisit_reason": "Revisit after operational telemetry validation or a material change to the session/replay/export flow.",
+      "next_revisit_condition": "Revisit after a live telemetry or reconnect validation run."
     }
   ]
 }

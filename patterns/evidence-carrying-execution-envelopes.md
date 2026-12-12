@@ -3,7 +3,7 @@
 - Canonical name: Evidence-Carrying Execution Envelopes
 - Aliases: evidence envelope, provenance envelope, lineage event envelope, checkpoint envelope, episode evidence envelope
 - Avoided duplicate names: execution graph events, trace wrappers, provenance records, lineage packets
-- Last updated: 2026-10-07
+- Last updated: 2026-12-12
 
 ## Problem
 
@@ -47,6 +47,7 @@ The envelope is then projected into a graph, trace, checkpoint store, or knowled
 - Filesystem-native run ledger: PageLedger persists page-level provenance, quality, rerun, and verification evidence as plain files so rerun planning and audit checks can be replayed without a database.
 - Structured command evidence envelope: `mavsdk_drone_show` persists command identity, lifecycle phase, per-target evidence, and append-only events in a durable SQLite journal, while `ReadOnlyEvidenceBundle` packages sanitized read-only answer evidence with source refs and confidence for operator follow-up.
 - Durable agent runtime envelope: `rmax-ai/durable-agent-runtime-lab` keeps the workflow ledger append-only with hash chaining, separates the state projection from the event log, and routes proposal generation, verification, execution, and commit through distinct runtime modules.
+- Authority-fenced runtime envelope: `summonlabs/Agent-Runtime` keeps action dispatch fenced by runtime epoch, coordinator epoch, run generation, step generation, policy generation, and boot identity, while save/load rebuilds recovery state before new dispatches are admitted.
 - Sidecar-backed mesh agent envelope: `google/sam` keeps mesh discovery, tool invocation, socket/token auth, and readiness gating inside a sidecar boundary so the local runtime can be resumed and audited independently of the mesh transport.
 
 - Replay-safe harness envelope: `deepseek-ai/deepseek-harness` ties CLI dispatch, exact-version plugin approvals, and JSONL session persistence together so interrupted semantic checkpoints can resume through the same durable boundary.
@@ -95,6 +96,8 @@ Google AX is strongest for sidecar-backed conversational execution. Its controll
 Duragent is strongest for file-first session persistence. The dedicated session actor serializes mutations, while the file store keeps append-only history and atomic snapshots together. That makes replay and crash recovery easy to reason about, but it also means correctness still depends on filesystem durability and the replay discipline around malformed lines.
 
 `rmax-ai/durable-agent-runtime-lab` is strongest for a benchmark-friendly durable agent runtime. The workflow engine, boundary service, and fault injector separate proposal generation from durable commit, which makes it useful as a reference for deterministic failure injection, but it still needs live restart validation before adoption.
+
+`summonlabs/Agent-Runtime` is strongest for authority-fenced runtime recovery. Its save/load path rebuilds indexes and restores durable state before dispatch can resume, and its dispatch path rejects stale action, run, step, policy, or boot authority before any side effect occurs. The remaining gap is a live crash/restart proof on the same ledger.
 
 `google/sam` is strongest for a sidecar-backed mesh agent runtime. The sidecar gates local API access, the MCP layer separates discovery from tool invocation, and the integration mesh test shows the runtime as something the local process can resume and audit independently of the mesh transport. It is promising, but the fleet-scale recovery path still needs live validation.
 
@@ -214,6 +217,8 @@ PageLedger is strongest for filesystem-native rerun evidence. Its manifests, rou
 - E1 source verified: `rmax-ai/durable-agent-runtime-lab/src/durable_agent_runtime/persistence/event_store.py:1-182` appends hash-chained JSONL events with fsync.
 - E1 source verified: `rmax-ai/durable-agent-runtime-lab/src/durable_agent_runtime/boundary/service.py:1-120` rejects malformed, duplicate, over-budget, or unsafe proposals before execution.
 - E2 test verified: `rmax-ai/durable-agent-runtime-lab/tests/unit/test_fault_injection.py` and `tests/integration/test_e2e_runtime.py` verify deterministic fault injection and the end-to-end runtime path.
+- E1 source verified: `summonlabs/Agent-Runtime/include/agent_runtime/runtime.hpp`, `src/runtime_impl.hpp`, `src/runtime_persist.cpp`, and `src/runtime_dispatch.cpp` define the authority-fenced runtime boundary, durable save/load path, and dispatch gates.
+- E2 test verified: `summonlabs/Agent-Runtime/tests/test_persistence.cpp` and `tests/test_distributed.cpp` verify deterministic persistence, stale completion rejection, and recovery on fresh authority.
 - E1 source verified: `google/sam/internal/node/sidecar.go::StartSidecarServer` and `withAuth` mount socket/token/mTLS-gated local APIs, egress, and MCP routes.
 - E1 source verified: `google/sam/internal/node/mcp.go` and `internal/node/mcp_handlers.go` implement service discovery and remote tool invocation across the mesh.
 - E2 test verified: `google/sam/internal/node/sidecar_test.go` and `tests/integration/sdk_mesh_test.go::TestNativeSDKsMesh` verify readiness gating, auth enforcement, discovery, and tool calls across a real mesh.

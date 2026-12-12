@@ -430,3 +430,45 @@ items:
     status: open
     created: 2026-09-28
     last_updated: 2026-09-28
+
+  - id: 2026-12-12-summonlabs-agent-runtime-failure-injection
+    family: ai-llm-systems
+    source_report: reports/2026-12-12.md
+    source_repository: summonlabs/Agent-Runtime
+    mechanism: authority-fenced action lifecycle
+    evidence_gap: Source and tests show the dispatch and persistence fences, but the reviewed evidence does not validate a live process-kill and restart cycle on the same ledger with a real external side effect.
+    validation_type: failure-injection
+    proposed_validation: Authorize one effecting action, kill the runtime after authorization but before commit, restart against the same durable state, and confirm stale completion is rejected without duplicating the external effect.
+    success_condition: The restarted runtime reconstructs the same durable state, rejects stale completion, and preserves the external effect at most once.
+    priority: high
+    status: open
+    created: 2026-12-12
+    last_updated: 2026-12-12
+
+  - id: 2026-12-12-tiaimm-ocr-pdf-rebuilder-runtime
+    family: document-ai-ocr
+    source_report: reports/2026-12-12.md
+    source_repository: TIAIMM/ocr-pdf-rebuilder
+    mechanism: resumable OCR workspace
+    evidence_gap: Source and tests show resumable checkpoints and page-local repair, but the reviewed evidence does not validate a live mixed-quality corpus under actual OCR latency and memory pressure.
+    validation_type: runtime
+    proposed_validation: Run the pipeline against a mixed corpus with scanned, born-digital, and malformed pages, then confirm the workspace resumes cleanly and only the pages that fail quality checks are repaired.
+    success_condition: The job resumes from the same checkpointed workspace, the batch summary remains coherent, and only the affected pages are repaired or promoted.
+    priority: medium
+    status: open
+    created: 2026-12-12
+    last_updated: 2026-12-12
+
+  - id: 2026-12-12-cosmosoft-operational
+    family: satellites-space-systems
+    source_report: reports/2026-12-12.md
+    source_repository: UCC-Rocket-and-Space-Exploration/CosmoSoft
+    mechanism: bounded telemetry session envelope
+    evidence_gap: Source and tests show session replay and transactional export, but the reviewed evidence does not validate the path against live telemetry or reconnect churn.
+    validation_type: operational
+    proposed_validation: Exercise the telemetry session and replay controller against live or emulated telemetry with reconnect churn, then confirm queue bounds, diagnostics, replay position, and export atomicity remain coherent.
+    success_condition: The queue stays bounded, diagnostics report drops, replay stays aligned with the preview, and export remains transactional under reconnect churn.
+    priority: medium
+    status: open
+    created: 2026-12-12
+    last_updated: 2026-12-12
