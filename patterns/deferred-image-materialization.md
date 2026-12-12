@@ -3,7 +3,7 @@
 - Canonical name: Deferred Image Materialization
 - Aliases: lazy high-res page promotion, lowres-first page promotion, page-image promotion after structural parse, page crop promotion
 - Avoided duplicate names: eager rasterization, always-highres OCR, full-page first pass, blanket page rendering
-- Last updated: 2026-10-01
+- Last updated: 2026-12-12
 
 ## Problem
 
@@ -31,6 +31,7 @@ Materialize a cheap structural representation first. Decide which pages or eleme
 - Fusion-OCR: keeps deterministic geometry canonical, promotes only OCR-bound pages into the expensive path, and resumes from per-stage snapshots keyed by a recipe fingerprint so promoted images do not erase the stable page overlay.
 
 - Bumblebee: streams pages through render, layout, crop, OCR, and format in page chunks, trusts embedded text only when page coverage is high enough, and rerenders low-confidence regions once at 2x DPI without breaking resumability.
+- OCR PDF rebuilder: keeps a resumable job workspace, reuses the parser when source and runtime identity still match, repairs only the pages that fail quality checks, and promotes image or searchable variants only when the page actually needs them.
 
 ## Known Repositories
 
@@ -42,6 +43,7 @@ Materialize a cheap structural representation first. Decide which pages or eleme
 - `hoyla/fusion-ocr` reviewed at `ebe76ec91a2c1c774ecd1ed36a1f1127c7b30f39`.
 
 - `Sri-Krishna-V/bumblebee` reviewed at `c108cd33664b57ee64fa80b47a89e1c943749a80`.
+- `TIAIMM/ocr-pdf-rebuilder` reviewed at `f26221a045bcf44df0ade47fc4896e179b8ac290`.
 
 ## Comparison Of Implementations
 
@@ -56,6 +58,8 @@ Xberg pushes the same deferred-promotion shape earlier in the pipeline. It keeps
 Fusion-OCR applies the same boundary to mixed born-digital and OCR-heavy PDFs. It keeps the canonical geometry separate from the reading model, promotes only pages that need expensive reads, and preserves stage snapshots so a rerun can resume without collapsing the stable overlay into the VLM path.
 
 Bumblebee applies the same pattern as a streaming batch runtime rather than a pure layout pre-screen. It keeps OCR and layout in flight per page chunk, uses the embedded text layer only when the page-level coverage policy says the text is trustworthy, and applies bounded adaptive retry to low-confidence regions. The trade-off is that the confidence threshold and 10% retry budget need corpus-specific tuning, and the GPU path still needs real latency validation.
+
+`TIAIMM/ocr-pdf-rebuilder` is the strongest resumable-OCR variant in this update. It keeps a resumable workspace, binds completion to source and runtime identity, repairs only bad pages, and publishes outputs transactionally after the repair phase. The remaining gap is live corpus validation under real OCR latency and memory pressure.
 
 ## Failure Modes
 
@@ -120,3 +124,6 @@ Bumblebee applies the same pattern as a streaming batch runtime rather than a pu
 - E1 source verified: Bumblebee `src/bumblebee/textlayer.py:41-105` trusts embedded text only when page coverage crosses the threshold.
 - E1 source verified: Bumblebee `src/bumblebee/runs.py:53-80` writes `stats.json` last as the completion marker and refilters completed documents from the target storage.
 - E2 test verified: Bumblebee `tests/test_pipeline.py:103-260` covers the end-to-end stream, image cleanup, chunking, failures, and adaptive retry.
+- E1 source verified: TIAIMM `src/ocr_pdf_rebuilder/pipeline_orchestrator.py:48-221` prepares resumable workspaces, retries bad pages, repairs forward leaks, and writes completion state.
+- E1 source verified: TIAIMM `src/ocr_pdf_rebuilder/batch_runner.py:14-202` serializes batch execution, writes incremental summaries, and preserves interrupted state for reuse.
+- E2 test verified: TIAIMM `tests/test_checkpoint_integrity.py:25-34,58-156,158-258` and `tests/test_batch_and_process_stability.py:26-230` cover checkpoint tamper rejection, identity binding, lock contention, interruption, and cleanup.
