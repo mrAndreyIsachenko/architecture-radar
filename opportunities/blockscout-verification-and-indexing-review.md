@@ -240,6 +240,13 @@ Sell-before-build. The paid workflow is already visible, the buyer is reachable,
 - M4 workaround evidence: teams still have to combine docs, API keys, framework verification paths, and indexer settings by hand.
 - Decision: carried-forward sell-before-build; no new paid pilot, inbound buyer request, or procurement signal surfaced on 2026-10-13.
 
+## 2026-12-15 Signal Check
+- M1 paid demand: the 2026-10-09 API Discovery post says thousands of developers are discovering the Blockscout Pro API, with new signups per day at the highest level of the year, and the 2026-09 Autoscout Wizard post shows deployment still has an explicit hourly paid path.
+- M2 repeated pain: the live issue feed still shows websocket disconnects, performance work, and tx-interpretation or verification boundary issues that teams need to handle manually.
+- M3 competitor proof: the API Discovery post names Keeper as a current Pro API user, which confirms the workflow is still being bought by a real customer.
+- M4 workaround evidence: the front-end migration issue and docs still assume Hardhat, Foundry, Remix, Sourcify, and custom wiring at the boundary.
+- Decision: carried-forward sell-before-build; the commercial signal is stronger than in October, but there is still no separate paid pilot or inbound buyer request for the review wedge.
+
 ## 2026-09-29 Signal Check
 - M1 paid demand: the current DevPortal, PRO API blog, and `switch-to-the-blockscout-pro-api` post still expose explicit paid explorer and multichain API spend.
 - M2 repeated pain: the frontend migration issue and docs continue to show verification and boundary-work that teams wire by hand.
