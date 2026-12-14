@@ -2200,30 +2200,28 @@
       "artifact_type": "repository",
       "external_artifacts": [],
       "runtime_paths": [
-        "packages/session/session-persistence/src/index.ts",
-        "packages/session/session-persistence-jsonl/src/index.ts",
-        "packages/session/session-checkpoint-policy/src/index.ts",
-        "packages/session/session-persistence-jsonl/src/lease.ts",
-        "packages/session/session-checkpoint-policy/tests/crash-recovery.e2e.ts",
-        "packages/session/session-checkpoint-policy/tests/session-checkpoint-policy.spec.ts",
-        "packages/session/session-persistence-jsonl/tests/lease.spec.ts",
-        "packages/sandbox/sandbox-policy/src/index.ts"
+        "packages/computer-use/cua/src/access.ts",
+        "packages/computer-use/cua/src/application-access.ts",
+        "packages/computer-use/cua/src/session-apps.ts",
+        "packages/core/agent-loop/src/index.ts",
+        "packages/computer-use/cua/tests/access.spec.ts",
+        "packages/computer-use/cua/tests/session-apps.spec.ts",
+        "packages/core/agent-loop/tests/loop.spec.ts"
       ],
       "operational_blockers": [
-        "needs live process-kill and restart validation",
-        "flush-before-dispatch and lease semantics still need contention proof",
-        "needs a real packaged session against the bundled runtime",
-        "needs live process-kill and restart validation on the same semantic checkpoint path"
+        "needs live native-helper validation of application-consent churn",
+        "needs live teardown validation of pending wrappers and agent publication",
+        "app-status projection still needs proof under real OS/session churn"
       ],
       "first_seen": "2026-10-04",
-      "last_reviewed": "2026-10-13",
-      "commit_reviewed": "d743267388641bc76f17c45ce8b4c231aed1d32c",
+      "last_reviewed": "2026-12-15",
+      "commit_reviewed": "5cbf6b8d614020bb10f4c1343b0f26c61a40767f",
       "previous_commit_reviewed": "d743267388641bc76f17c45ce8b4c231aed1d32c",
       "categories": [
         "agent runtime",
         "durable workflows",
-        "session persistence",
-        "runtime recovery"
+        "application consent",
+        "agent lifecycle"
       ],
       "maturity": "track",
       "novelty_score": 4,
@@ -2236,6 +2234,9 @@
         "semantic checkpoint barrier before dispatch",
         "durable sandbox-mode replay",
         "single-owner session write lease",
+        "durable application-consent projection",
+        "factory-owned agent teardown",
+        "session-scoped app-activity aging",
         "session-normalized synchronous harness",
         "bundled runtime resolution guardrail",
         "notification-tree subscription",
@@ -2245,9 +2246,9 @@
         "single-writer JSONL session store"
       ],
       "decision": "track",
-      "decision_reason": "The runtime flushes durable session state before model and top-level tool dispatch, persists sandbox mode as replayable session state, and backs the contract with JSONL generation storage plus lease checks. The mechanism is reusable, but it still needs a live process-kill and restart proof on the same session ledger.",
-      "revisit_reason": "Revisit after a material change to checkpoint policy, session persistence, or sandbox replay semantics.",
-      "next_revisit_condition": "Revisit after a material change to session flush-before-dispatch, JSONL storage, or restart-recovery behavior."
+      "decision_reason": "The current head adds durable application-consent projection, live app-activity reconciliation, and factory-owned agent teardown on top of the earlier checkpoint/runtime work. The reusable mechanism is now the split between persisted consent, projected app status, and ownership-aware publication, but the live native-helper path still needs operational proof.",
+      "revisit_reason": "Revisit after a material change to consent selection, app-status reconciliation, teardown ownership, or live native-helper behavior.",
+      "next_revisit_condition": "Revisit after a material change to application consent, app-status projection, factory teardown, or live helper semantics."
     },
     {
       "repository": "TencentCloud/TencentDB-Agent-Memory",
@@ -2255,26 +2256,25 @@
       "artifact_type": "runtime",
       "external_artifacts": [],
       "runtime_paths": [
-        "MemoryProxy/src/index.ts",
-        "MemoryProxy/src/server.ts",
-        "MemoryProxy/src/injection/pipeline.ts",
-        "MemoryProxy/src/pipeline/stages/session-init-orchestrate.ts",
-        "MemoryProxy/src/pipeline/stages/mem-command.ts",
-        "MemoryProxy/src/storage/sqlite-storage.ts",
-        "MemoryProxy/src/storage/fs-storage.ts"
+        "MemoryKnowledge/src/wiki-source/import-runner.ts",
+        "MemoryKnowledge/src/wiki-source/routes.ts",
+        "MemoryPanel/src/panel/http/routes/knowledge/wiki-routes.ts",
+        "MemoryKnowledge/src/wiki-source/import-selection.test.ts",
+        "MemoryPanel/tests/knowledge/wiki-import-and-ingest.test.ts"
       ],
       "operational_blockers": [
-        "needs live proxy validation against a real upstream and persistent backend",
-        "needs live proxy restart validation of hydrated initialized sessions"
+        "needs live wiki import validation against a real upstream and persistent backend",
+        "needs live title-churn validation for stable filename mapping and ingest gating"
       ],
       "first_seen": "2026-10-04",
-      "last_reviewed": "2026-10-10",
-      "commit_reviewed": "274e549069ad780e411d70e6fff51f6a977d81d3",
+      "last_reviewed": "2026-12-15",
+      "commit_reviewed": "8dd01fedd2741b75503a1c0b8acd3beb69e97a50",
       "previous_commit_reviewed": "8b86874a2daea49e3ff0fb53d699203146c5c77d",
       "categories": [
         "context engineering",
         "proxy orchestration",
-        "memory injection"
+        "source import",
+        "provenance"
       ],
       "maturity": "track",
       "novelty_score": 4,
@@ -2289,12 +2289,15 @@
         "atomic prefix-backed proxy KV",
         "layered session recovery chain",
         "durable session promotion after rebuild",
-        "content-only memory clear"
+        "content-only memory clear",
+        "stable external-id filename map",
+        "selection-validated import handoff",
+        "partial import with preserved ingest gate"
       ],
       "decision": "track",
-      "decision_reason": "The proxy splits bootstrap, route gating, request rewriting, session recovery, memory commands, and storage backends into reusable stages. QA scripts cover the main flows, but the live upstream/backend path still needs operational validation.",
-      "revisit_reason": "Revisit after a live backend run or a material pipeline/storage refactor.",
-      "next_revisit_condition": "Revisit when end-to-end proxy traffic is validated on a real deployment or the pipeline/storage contract changes materially."
+      "decision_reason": "The current head extends the proxy with external wiki import selection validation, stable filename mapping, and conditional ingest gating. The reusable mechanism is now a source-aware import handoff that reports partial failures and preserves filenames across reruns, but it still needs a live upstream and persistent backend to prove the behavior operationally.",
+      "revisit_reason": "Revisit after a material change to source-import validation, stable filename mapping, ingest gating, or live backend behavior.",
+      "next_revisit_condition": "Revisit after a material change to import selection validation, filename-map persistence, or import-and-ingest gating."
     },
     {
       "repository": "Topdu/OpenOCR",

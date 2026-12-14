@@ -1,97 +1,86 @@
 # TencentCloud/TencentDB-Agent-Memory
 
 - Repository: https://github.com/TencentCloud/TencentDB-Agent-Memory
-- Review date: 2026-10-10
-- Current commit reviewed: `274e549069ad780e411d70e6fff51f6a977d81d3`
-- Commit date: 2026-10-10T10:31:39+08:00
+- Review date: 2026-12-15
+- Current commit reviewed: `8dd01fedd2741b75503a1c0b8acd3beb69e97a50`
+- Commit date: 2026-12-11T17:18:31+08:00
 - Branch: `feat/server_team`
-- Previous commit reviewed: `8b86874a2daea49e3ff0fb53d699203146c5c77d`
-- Material changes since previous review: The earlier review covered layered session recovery; this review examines marker-gated request rewriting, session-init orchestration, and outbound-body verification.
+- Previous commit reviewed: `274e549069ad780e411d70e6fff51f6a977d81d3`
+- Material changes since previous review: the current head adds wiki import selection validation, stable filename mapping, and import-and-ingest result handling on top of the earlier proxy pipeline. The earlier review focused on marker-gated request rewriting, session-init orchestration, and outbound-body verification; this review updates the reusable mechanism to cover external wiki import, partial-failure reporting, and ingest gating.
 - Decision: track
 
 ## Problem Fit
 
-This repository informs `ai-llm-systems`, especially agent memory, context engineering, tool injection, provenance-aware request rewriting, and session-scoped memory writes. The reusable mechanism is the proxy plus staged pipeline, not the product-facing memory branding.
+This repository informs `ai-llm-systems`, especially context engineering, source-backed import pipelines, and provenance-aware handoff between remote content and downstream ingest. The reusable mechanism is the import pipeline plus durable filename mapping, not the product-facing wiki UI or memory branding.
 
 ## Verified Flow
 
-`src/index.ts` parses config, initializes logging, tracing, auth, storage, and optional control-plane features -> `createApp()` in `src/server.ts` installs marker gates, health checks, bridge routes, and agent-prefixed endpoints -> `InjectionPipeline.process()` parses the request body into an agent context, resolves the agent profile from URL identity, executes hooks, and serializes the modified body -> `stageSessionInitOrchestrate()` recovers or initializes the session state machine, decides whether to intercept, and normalizes the response path -> `stageMemCommand()` recognizes `mem:` commands, executes them, and returns the intercepted response envelope -> `SqliteStorage` and `FsStorage` provide atomic KV persistence, CAS writes, prefix deletion, and TTL behavior for the proxy state.
+Source identity and body input -> `MemoryKnowledge/src/wiki-source/routes.ts` resolves the wiki credential, chooses the provider context, lists pages, and hands import requests to `runImport()` -> `runImport()` in `MemoryKnowledge/src/wiki-source/import-runner.ts` resolves the root, filters directory nodes, validates requested page IDs, batches `fetchPages` or falls back to `fetchOneByOne`, and persists a stable external-id-to-filename map when available -> title fallback plus `buildFilename()` keep readable names while preventing collisions across batches and later reruns -> `MemoryPanel/src/panel/http/routes/knowledge/wiki-routes.ts` validates size limits, routes `import-and-ingest`, calls `wikiSourceImport`, and only queues ingest when the import actually wrote files -> tests verify missing-page reporting, empty vs full selection, directory-only listings, partial import failure, and the no-ingest path when nothing was written.
 
-- E1 source verified: `MemoryProxy/src/index.ts:1-118` initializes the proxy subsystems, request-preparation lifecycle, and graceful shutdown path.
-- E1 source verified: `MemoryProxy/src/server.ts:1-260` registers the marker gates, health endpoint, bridge routes, session-management endpoints, and agent-prefixed protocol routes.
-- E1 source verified: `MemoryProxy/src/injection/pipeline.ts:1-260` implements adapter parsing, agent-profile lookup, hook execution, observer callbacks, and safe continuation on hook failures.
-- E1 source verified: `MemoryProxy/src/pipeline/stages/session-init-orchestrate.ts:1-230` factors the shared session-init recovery/state-machine logic into a parameterized orchestration stage.
-- E1 source verified: `MemoryProxy/src/pipeline/stages/mem-command.ts:1-121` isolates `mem:` command parsing and execution from the protocol handlers.
-- E1 source verified: `MemoryProxy/src/storage/sqlite-storage.ts:19-134` and `MemoryProxy/src/storage/fs-storage.ts:19-164` implement the persistence backends with atomic writes, CAS semantics, prefix deletion, and TTL sweeps or cleanup.
-- E2 test verified: `MemoryProxy/scripts/qa/p1-api-test.sh:61-220` exercises model gating, header preselection, session-init, and memory-command paths.
-- E2 test verified: `MemoryProxy/scripts/qa/p1-dump-verify.py:1-220` captures outbound requests to prove injection is present in the final body rather than only in intermediate logs.
-- E2 test verified: `MemoryProxy/scripts/qa/cc-session-reset-smoke.py:1-110` exercises the real CLI reset flow and the re-prompt behavior after reset.
+- E1 source verified: `MemoryKnowledge/src/wiki-source/import-runner.ts:97-245` implements page selection validation, batch fetch fallback, stable filename reuse, and import-name-map persistence.
+- E1 source verified: `MemoryKnowledge/src/wiki-source/routes.ts:1-120` resolves credentials and dispatches list/import requests through the registry context.
+- E1 source verified: `MemoryPanel/src/panel/http/routes/knowledge/wiki-routes.ts:382-484` gates upload sizes, runs import-and-ingest, and conditionally queues ingest only after a successful write.
+- E2 test verified: `MemoryKnowledge/src/wiki-source/import-selection.test.ts:91-119` covers missing pages, directory reclassification, empty selection, and directory-only listings.
+- E2 test verified: `MemoryPanel/tests/knowledge/wiki-import-and-ingest.test.ts:57-75` covers partial failures, skip-on-empty-import, and preserved import reporting when ingest fails.
 
 ## Architecture
 
 Principal components:
 
-- Hono route factory with path markers for guarded behavior.
-- Injection pipeline that parses protocol-specific bodies into a common agent context.
-- Shared session-init orchestrator that deduplicates the state machine across runners.
-- Memory-command intercept stage for `mem:` tools and reset flows.
-- Pluggable storage backends with SQLite, filesystem, memory, and COS-style behavior.
-- QA scripts that validate route gating, outbound rewrite, and reset recovery.
+- Wiki source registry and credential lookup.
+- Import runner with page selection validation and fetch/write fallback.
+- Stable filename map keyed by external page identity.
+- Panel route that couples imported content to ingest only when files were actually written.
 
-Most interesting mechanism: marker-gated request rewriting with session-scoped recovery. A request can be gated, prewarmed, rewritten, or bypassed based on URL shape and headers, while the session-init stage recovers previously bound state and the memory-command stage can short-circuit to a dedicated response path.
+Most interesting mechanism: the pipeline makes external page identity durable across reruns. A page can be imported by title for readability, but the filename map preserves the same disk target when the title changes. That keeps later imports from silently creating duplicate files or overwriting unrelated content, while the panel route still reports partial failures instead of collapsing the whole run.
 
-Baseline comparison: a generic proxy would forward the request and perhaps add one static system prompt. This proxy carries a much richer control plane, including identity selection, per-request injection, session recovery, health degradation, and command interception.
+Baseline comparison: a naive import flow would fetch pages, write them with whatever title happened to appear, and always trigger ingest. TencentDB Agent Memory instead validates requested IDs, reuses historical filenames, falls back to per-page fetch on batch failure, and gates ingest on actual write success.
 
 ## Reuse Guidance
 
 Reusable:
 
-- Use explicit URL markers for opt-in request rewriting.
-- Separate session recovery from command interception.
-- Keep storage backends swappable, but make degraded storage visible in health.
-- Treat outbound-body inspection as the source of truth for injection verification.
+- Keep external identity separate from human-readable filenames.
+- Persist filename mappings when source titles are unstable across reruns.
+- Report partial import failures explicitly instead of failing the whole batch.
+- Gate downstream ingest on write success so empty imports do not queue pointless work.
 
 Do not copy:
 
-- Do not copy the large protocol matrix without the same operational needs.
-- Do not assume header preselection or agent identity can be implicit.
-- Do not treat process-local storage as acceptable in multi-instance deployments.
+- Do not copy the wiki-panel contract as a generic API shape.
+- Do not assume title-based filenames are safe without an identity map.
+- Do not conflate a partial import with a successful ingest.
 
 ## Quality, Limits, And Adoption Conditions
 
 Production-quality signals:
 
-- Health reporting distinguishes shared-storage expectations from degraded process-local fallbacks.
-- Session-init and mem-command behavior are factored into reusable stages instead of being duplicated in each runner.
-- The repository ships runnable QA scripts that cover both functional and observational validation.
-- Storage semantics are explicit about atomicity and TTL buckets.
+- The import runner rejects missing and directory-only selections before fetch.
+- Batch fetch has an explicit per-page fallback path.
+- The panel route preserves partial results and only queues ingest after files are written.
+- Tests cover the important selection and result-reporting paths.
 
 Experimental or incomplete for our needs:
 
-- The refactor is still in progress and the pipeline remains highly parameterized.
-- The review did not execute the proxy against a full live upstream/storage deployment.
-- The operator still needs to provide the right identity headers for the richer session flows.
+- The reviewed evidence still needs a live import against a real upstream wiki and persistent backend.
+- The optional name-map persistence path has no live proof here that the map survives real storage and repeated title churn.
 
 Hidden costs and failure modes:
 
-- The route surface is large and protocol-specific, which increases coupling to client conventions.
-- Process-local storage fallback can silently reduce deployment correctness if health is ignored.
-- Session-init and memory-command behavior depend on the correctness of injected identity and preselection headers.
+- Title-based filenames can still drift if the identity map is missing or stale.
+- Batch fetch fallback can hide remote instability if warnings are ignored.
+- Import-and-ingest is only safe if the panel and source registry agree on the same team and wiki identity.
 
 Adoption experiment:
 
-Run the proxy against a real upstream and a real persistent backend, then validate that session init, memory injection, and `mem:` commands still work while the health endpoint reports degraded storage only when shared storage is genuinely unavailable.
+Run a live wiki import with real selection churn, missing-page requests, and a title rename between runs, then confirm the missing pages are reported, directories stay skipped, filenames remain stable, and ingest only fires when files were actually written.
 
 ## Candidate Patterns
 
-- `marker-gated request rewrite pipeline`
-- `session-scoped memory injection stage`
-- `degraded storage health gate`
-- `session-init recovery orchestrator`
-- `atomic prefix-backed proxy KV`
+- `stable external-id filename map`
+- `selection-validated import handoff`
+- `partial import with preserved ingest gate`
 
-## Previous Review
+## Previous Reviews
 
-The earlier review covered layered session recovery; this review examines marker-gated request rewriting, session-init orchestration, and outbound-body verification.
-
-Earlier evidence remains pinned to `8b86874a2daea49e3ff0fb53d699203146c5c77d` in the [report for 2026-10-04](../reports/2026-10-04.md) and the [previous card](https://github.com/mrAndreyIsachenko/architecture-radar/blob/591083a2bcc57b16fc2596c8fd2d78759c4c4f7a/repositories/TencentCloud-TencentDB-Agent-Memory.md). Its open validation experiments remain in the backlog; this source review does not mark them completed.
+The [2026-10-10 report](../reports/2026-10-10.md) examined marker-gated request rewriting, session-init orchestration, and outbound-body verification at the previous head. The earlier [2026-10-04 report](../reports/2026-10-04.md) examined the layered session recovery chain. The open operational experiments remain in the backlog; this review adds the current wiki-import surface but does not mark live import or ingest validation complete.
