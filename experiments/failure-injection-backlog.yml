@@ -333,6 +333,34 @@ items:
     created: 2026-10-04
     last_updated: 2026-10-04
 
+  - id: 2026-12-15-deepseek-harness-native-consent-operational
+    family: ai-llm-systems
+    source_report: reports/2026-12-15.md
+    source_repository: deepseek-ai/deepseek-harness
+    mechanism: durable application-consent projection
+    evidence_gap: Source and tests cover revocation, retry, selected-handle reuse, and teardown coordination, but the current head still needs a live native-helper run to validate app-selection, revoke, and cancellation behavior against a real OS helper and real session churn.
+    validation_type: operational
+    proposed_validation: Run the current native helper against a live app, select the app, revoke it while an operation is active, dispose the loop during cancellation, and confirm the projected status and teardown ordering remain consistent.
+    success_condition: Active operations survive revoke when they should, future access is removed, dispose waits for cancellation, and no orphaned handles or duplicate grants remain after churn.
+    priority: high
+    status: open
+    created: 2026-12-15
+    last_updated: 2026-12-15
+
+  - id: 2026-12-15-tencentdb-agent-memory-wiki-import-operational
+    family: ai-llm-systems
+    source_report: reports/2026-12-15.md
+    source_repository: TencentCloud/TencentDB-Agent-Memory
+    mechanism: selection-validated import handoff
+    evidence_gap: Source and tests cover missing-page reporting, directory filtering, partial import failures, and skip-on-empty behavior, but the current head still needs a live upstream wiki plus persistent backend to prove filename-map reuse and ingest gating under title churn.
+    validation_type: operational
+    proposed_validation: Run a live wiki import against a real upstream and persistent store, repeat it after renaming pages upstream, and confirm the import map preserves filenames while ingest only runs after a write.
+    success_condition: Missing pages are reported, directories remain skipped, repeated imports reuse stable filenames, and ingest fires only after files are written.
+    priority: medium
+    status: open
+    created: 2026-12-15
+    last_updated: 2026-12-15
+
   - id: 2026-10-01-fusion-ocr-runtime-batch
     family: document-ai-ocr
     source_report: reports/2026-10-01.md
