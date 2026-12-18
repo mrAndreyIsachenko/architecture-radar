@@ -1,84 +1,90 @@
 # RightNow-AI/autokernel
 
 - Repository: https://github.com/RightNow-AI/autokernel
-- Review date: 2026-08-23
-- Current commit reviewed: `78435821cc3d5756ba6ee1785c397f6d8fa8c90d`
-- Commit date: 2026-08-23
+- Review date: 2026-12-18
+- Current commit reviewed: `49302f8b0ec97afc6f087e082e67766f556471fd`
+- Commit date: 2026-11-17T19:08:59-08:00
 - Branch: `main`
-- Previous commit reviewed: none
-- Material changes since previous review: first review
+- Previous commit reviewed: `78435821cc3d5756ba6ee1785c397f6d8fa8c90d`
+- Material changes since previous review: the current head splits the benchmark surface into decode-step and prefill-TTFT modes, adds a grouped-query prefill attention kernel with paged KV support, and hardens comparison logic around identity, occupancy, and event-gap accounting.
 - Decision: track
 
 ## Problem Fit
 
-This repository informs `ai-llm-systems`, especially long-running agent loops that must decide when to continue, revert, or stop based on evidence rather than intuition. The reusable mechanism is not the branding around autonomous kernel optimization; it is the persisted optimization state machine, the deterministic setup/verify stages, and the benchmark harness that makes every candidate change pass through the same safety gates.
+This repository informs `ai-llm-systems`, especially long-running optimization loops and benchmarking workflows that need to separate measurement, verification, and promotion. The reusable mechanism is not the RightNow branding; it is the persisted benchmark harness with explicit identity checks, windowed decode accounting, and oracle-backed validation around attention kernels.
 
 ## Verified Flow
 
-`extract.py` builds `workspace/optimization_plan.json` from profiling output -> `orchestrate.py` loads the plan, persists `workspace/orchestration_state.json`, and marks kernels `pending`, `optimizing`, `done`, or `skipped` -> `prepare.py` verifies CUDA/Triton/PyTorch, generates deterministic test data, and smoke-tests the current kernel -> `bench.py` runs smoke, shape, stability, determinism, and performance stages before saving `workspace/results/*.tsv` -> `verify.py` plugs optimized kernels back into the model, compares outputs, and saves a final verification report -> `kernelbench/bench_kb.py` repeats the same correctness/performance idea as a reusable evaluation harness.
+`engine/prefill_ttft.py` sends one streaming completion at a time, measures TTFT, and checks prefix-cache evidence -> `engine/decode_step.py` streams concurrent completions, records SSE chunk timelines, computes a common event-gap window, and samples `/metrics` for occupancy evidence -> `kernels/gqa_prefill_attention.py` implements the grouped-query prefill kernel against contiguous or paged KV caches -> `reference.py` provides the float32 oracle for the same long-context attention shape -> `engine/test_decode_step.py` and `tests/test_gqa_prefill_attention*.py` pin the comparison contract, identity deltas, page-table coverage, and kernel correctness.
 
-- E1 source verified: `orchestrate.py` defines `MOVE_ON_CRITERIA`, loads `workspace/optimization_plan.json`, and records keep/revert/failure decisions into the orchestration state and TSV results.
-- E1 source verified: `prepare.py` verifies the CUDA stack, generates deterministic test data, and performs a kernel smoke test before optimization work begins.
-- E1 source verified: `bench.py` runs a fixed multi-stage correctness harness, then only proceeds to performance once correctness passes.
-- E1 source verified: `verify.py` loads the model twice, substitutes optimized kernels, compares outputs with dtype-specific tolerances, and writes the verification result.
-- E1 source verified: `kernelbench/bench_kb.py` defines a reusable correctness/stability/determinism/performance evaluation loop with timeout protection and VRAM tracking.
-- E3 maintainer stated: `kernelbench/program_kb.md` and `README.md` describe the keep/revert contract, the five-stage correctness harness, and the result schema that the code emits.
+- E1 source verified: `engine/prefill_ttft.py::measure`, `stream_first_token`, and `judge_leg` measure TTFT, cache hits, and warm/cold validity on a live server.
+- E1 source verified: `engine/decode_step.py::measure`, `analyze`, and `occupancy_evidence` compute the exact-B common window, sampled occupancy bounds, and event-gap evidence.
+- E1 source verified: `kernels/gqa_prefill_attention.py::gqa_prefill_attention_kernel` implements the block-wise online softmax, paged KV lookup, and bottom-right causal masking for long prefill chunks.
+- E1 source verified: `reference.py::gqa_prefill_attention_ref` defines the float32 oracle for contiguous and paged grouped-query attention.
+- E2 test verified: `engine/test_decode_step.py::ComparisonTests` rejects identity mismatches, legacy schema misuse, and unverified occupancy / event-gap claims.
+- E2 test verified: `tests/test_gqa_prefill_attention.py::OracleTests`, `PagedTests`, and `ConfigTests` cover the oracle, page-table coverage, FLOP accounting, and calibrated peak selection.
+- E2 test verified: `tests/test_gqa_prefill_attention_kernel.py::StarterKernelTests` checks the Triton kernel against the oracle across chunk sizes, head layouts, and paged KV shapes.
 
 ## Architecture
 
 Principal components:
 
-- `extract.py`: profile-to-plan extraction.
-- `orchestrate.py`: stateful kernel scheduler with move-on criteria.
-- `prepare.py`: environment and deterministic input setup.
-- `bench.py` and `kernelbench/bench_kb.py`: correctness and performance harnesses.
-- `verify.py`: end-to-end model reintegration and final comparison.
-- `kernelbench/bridge.py` and `kernelbench/scorer.py`: adapter and scoring utilities around the harness.
+- `bench.py`: hardware detection and top-level benchmark orchestration.
+- `engine/prefill_ttft.py`: single-request TTFT and prefix-cache harness.
+- `engine/decode_step.py`: batched decode-step harness with event-gap accounting and sampled occupancy evidence.
+- `kernels/gqa_prefill_attention.py`: Triton implementation of the grouped-query prefill attention kernel.
+- `reference.py`: float32 oracle used by the tests and the benchmark comparisons.
+- `engine/test_decode_step.py` and `tests/test_gqa_prefill_attention*.py`: offline regression gates for identity, occupancy, oracle, and page-table behavior.
 
-Most interesting mechanism: the optimization loop is explicitly stateful and reversible. A candidate kernel is not just benchmarked; it is recorded in workspace state, checked against deterministic setup data, run through correctness/stability/determinism gates, and only then promoted or reverted using thresholds for consecutive reverts, speedup, wall-clock budget, and peak VRAM.
+Most interesting mechanism: the decode benchmark does not trust a single latency number. It constrains the run by identity, samples occupancy within the measured window, and distinguishes windowed decode throughput from full-stream rates so the comparison logic can refuse inexact or mismatched measurements instead of silently normalizing them away.
 
-Baseline comparison: a conventional kernel-optimization workflow would rely on ad hoc benchmarking plus manual judgment. This repository instead forces every candidate through a repeatable state machine and a fixed evaluation harness.
+Baseline comparison: a conventional benchmark would report one aggregate throughput number or a single TTFT value. This repository exposes the windowed accounting, sampled occupancy, and oracle-backed long-context attention path separately so the benchmark can reject unqualified results.
 
 ## Reuse Guidance
 
 Reusable:
 
-- Treat candidate optimization as a persisted state machine, not a one-shot benchmark.
-- Separate setup, correctness, performance, and final verification into explicit phases.
-- Keep deterministic test-data generation next to the harness that consumes it.
-- Make move-on thresholds explicit and machine-readable.
+- Keep benchmark identity and workload-shape checks separate from the timing loop.
+- Use a bounded sample window for occupancy rather than claiming scheduler-level proof from one poll.
+- Preserve both oracle and measured paths for long-context kernel validation.
+- Treat warm/cold cache behavior as a first-class measurement dimension.
 
 Do not copy:
 
-- Do not copy the hard-coded `kernel.py` / `workspace/` file conventions without an adapter.
-- Do not treat the workspace TSV files as a production persistence layer.
-- Do not assume the move-on thresholds are universally valid without workload-specific calibration.
+- Do not copy the workspace-specific result schema without an adapter.
+- Do not treat sampled occupancy as a substitute for true scheduler traces.
+- Do not assume these formulas generalize without hardware-specific calibration.
 
 ## Quality, Limits, And Adoption Conditions
 
 Production-quality signals:
 
-- The harness includes deterministic inputs, timeouts, stability checks, and reproducible summaries.
-- `verify.py` validates the optimized path against the original model instead of trusting a single microbenchmark.
-- The orchestration state is persisted rather than held only in memory.
+- The benchmark scripts encode explicit identity validation and refusal modes.
+- The oracle and kernel tests cover contiguous and paged KV layouts.
+- The benchmark separates windowed accounting from full-stream accounting.
 
 Experimental or incomplete for our needs:
 
-- The repo is benchmark-driven and GPU-dependent.
-- It is shaped around a local workspace rather than a general-purpose orchestration backend.
-- There is no conventional automated test suite; the benchmark harness is the main safety surface.
+- The benchmark still depends on CUDA, Triton, and a live serving endpoint for the new measurements.
+- The identity-based comparison rules are strict and will refuse mixed result files.
+- No end-to-end production harness outside GPU benchmarking is present.
 
 Hidden costs and failure modes:
 
-- Thresholds can be too aggressive or too lax for different kernels.
-- Deterministic data generation can mask workload diversity if it becomes the only signal.
-- The workflow depends on a functioning CUDA/Triton environment and the local filesystem workspace.
+- A stale or mismatched identity file can invalidate an otherwise correct timing run.
+- Sampled occupancy can fail coverage even when the benchmark appears to complete.
+- The paged KV path increases kernel and calibration complexity.
 
 Adoption experiment:
 
-Use the same state-machine shape for one of our agentic optimization loops, then verify that a failed correctness stage prevents promotion and that the stored workspace state can reconstruct the current candidate set after restart.
+Run `engine/decode_step.py` and `engine/prefill_ttft.py` against a live vLLM endpoint on the target GPU, then confirm the common-window decode rate, sampled occupancy coverage, and warm-cache speedup remain stable across repeated runs.
 
 ## Candidate Patterns
 
-- `benchmark-gated optimization loop`
-- `workspace-backed experiment ledger`
+- `oracle-bounded GQA prefill window`
+- `sampled occupancy evidence`
+- `prefix-cache TTFT gate`
+
+## Previous Review
+
+The earlier review covered the persisted optimization loop at `78435821cc3d5756ba6ee1785c397f6d8fa8c90d` in the [2026-10-01 report](../reports/2026-10-01.md). That evidence remains valid for the orchestration shape, but the current head adds a materially different benchmark surface and kernel path.

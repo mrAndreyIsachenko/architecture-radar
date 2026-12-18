@@ -221,6 +221,20 @@ items:
     created: 2026-10-10
     last_updated: 2026-10-10
 
+  - id: 2026-12-18-autokernel-runtime-benchmark
+    family: ai-llm-systems
+    source_report: reports/2026-12-18.md
+    source_repository: RightNow-AI/autokernel
+    mechanism: oracle-bounded decode-step window and sampled occupancy evidence
+    evidence_gap: The current benchmark and oracle tests validate the accounting logic offline, but the reviewed evidence does not validate the new decode-step and prefill-TTFT measurements against a live vLLM server on the current head.
+    validation_type: runtime
+    proposed_validation: Run `engine/decode_step.py` and `engine/prefill_ttft.py` against a live vLLM endpoint on the target GPU, then confirm the common-window decode rate, sampled occupancy coverage, and warm-cache speedup remain stable across repeated runs.
+    success_condition: The live server produces valid measurements with exact-batch occupancy coverage, the decode-window and TTFT comparisons stay identity-compatible, and the results remain stable across repeated runs.
+    priority: medium
+    status: open
+    created: 2026-12-18
+    last_updated: 2026-12-18
+
   - id: 2026-10-10-cfs-cfdp-operational
     family: satellites-space-systems
     source_report: reports/2026-10-10.md
