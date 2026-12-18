@@ -656,9 +656,9 @@
       "repository": "baidu/Unlimited-OCR",
       "URL": "https://github.com/baidu/Unlimited-OCR",
       "first_seen": "2026-08-08",
-      "last_reviewed": "2026-08-08",
-      "commit_reviewed": "d49ff64afffc1f47ab563dc1c589bc2f78808fa4",
-      "previous_commit_reviewed": null,
+      "last_reviewed": "2026-12-18",
+      "commit_reviewed": "8dd699a59e36ed1eba6c28ba7d6f17e73fb0f925",
+      "previous_commit_reviewed": "d49ff64afffc1f47ab563dc1c589bc2f78808fa4",
       "artifact_type": "model",
       "external_artifacts": [
         "https://huggingface.co/baidu/Unlimited-OCR",
@@ -667,7 +667,8 @@
       ],
       "runtime_paths": [
         "README.md",
-        "infer.py"
+        "infer.py",
+        "utils/process_unlimitedOCR2.py"
       ],
       "operational_blockers": [
         "thin source surface",
@@ -690,7 +691,7 @@
         "repeat-output mitigation"
       ],
       "decision": "watch",
-      "decision_reason": "The repository is a high-signal model release with runtime support links, but the inspectable source remains thin and the known operational issues are still centered on repetition loops and deployment-specific inference behavior. It is better treated as a watch-model than a deep source review.",
+      "decision_reason": "The repository remains a high-signal model release with runtime support links. The current head changes the inference surface, but the inspectable source is still thin and the known operational issues remain centered on repetition loops and deployment-specific inference behavior, so it still belongs in watch-model rather than deep review.",
       "revisit_reason": "Revisit if the repository gains deeper runtime code, a companion adapter, or a material release note resolving repeated-output failures.",
       "next_revisit_condition": "Revisit after a new runtime adapter, a substantive source rewrite, or issue/release evidence that changes the deployment picture."
     },
@@ -1337,6 +1338,11 @@
         "prepare.py",
         "bench.py",
         "verify.py",
+        "engine/decode_step.py",
+        "engine/prefill_ttft.py",
+        "kernels/gqa_prefill_attention.py",
+        "engine/test_decode_step.py",
+        "tests/test_gqa_prefill_attention.py",
         "kernelbench/bench_kb.py",
         "kernelbench/scorer.py",
         "kernelbench/bridge.py"
@@ -1344,12 +1350,13 @@
       "operational_blockers": [
         "CUDA/GPU-only execution",
         "workspace-centric persistence",
-        "benchmark validity depends on workload"
+        "benchmark validity depends on workload",
+        "new benchmark surface still needs live vLLM validation"
       ],
       "first_seen": "2026-08-23",
-      "last_reviewed": "2026-08-23",
-      "commit_reviewed": "78435821cc3d5756ba6ee1785c397f6d8fa8c90d",
-      "previous_commit_reviewed": null,
+      "last_reviewed": "2026-12-18",
+      "commit_reviewed": "49302f8b0ec97afc6f087e082e67766f556471fd",
+      "previous_commit_reviewed": "78435821cc3d5756ba6ee1785c397f6d8fa8c90d",
       "categories": [
         "agent runtime",
         "benchmark harness",
@@ -1362,12 +1369,14 @@
       "extracted_patterns": [],
       "candidate_patterns": [
         "benchmark-gated optimization loop",
-        "workspace-backed experiment ledger"
+        "workspace-backed experiment ledger",
+        "oracle-bounded GQA prefill window",
+        "sampled occupancy evidence"
       ],
       "decision": "track",
-      "decision_reason": "The repository turns kernel optimization into a persisted state machine with deterministic setup, fixed correctness gates, and end-to-end verification. The loop is reusable as a long-running agent pattern even though the concrete workload is GPU-specific.",
+      "decision_reason": "The repository now turns kernel optimization into a persisted state machine plus a stricter decode-step and TTFT benchmark surface with oracle-backed long-context attention validation. The loop is still reusable as a long-running agent pattern even though the concrete workload is GPU-specific.",
       "revisit_reason": "Revisit if the orchestration state model, benchmark harness, or end-to-end verification flow materially changes.",
-      "next_revisit_condition": "Revisit after a material change to workspace state persistence, benchmark criteria, or verification output."
+      "next_revisit_condition": "Revisit after a material change to workspace state persistence, benchmark criteria, verification output, or the decode/prefill measurement surface."
     },
     {
       "repository": "run-llama/liteparse",
@@ -2255,26 +2264,31 @@
       "artifact_type": "runtime",
       "external_artifacts": [],
       "runtime_paths": [
-        "MemoryProxy/src/index.ts",
         "MemoryProxy/src/server.ts",
-        "MemoryProxy/src/injection/pipeline.ts",
-        "MemoryProxy/src/pipeline/stages/session-init-orchestrate.ts",
-        "MemoryProxy/src/pipeline/stages/mem-command.ts",
-        "MemoryProxy/src/storage/sqlite-storage.ts",
-        "MemoryProxy/src/storage/fs-storage.ts"
+        "MemoryProxy/src/pipeline/runners/codex.ts",
+        "MemoryProxy/src/pipeline/runners/openai-chat.ts",
+        "MemoryProxy/src/pipeline/runners/anthropic.ts",
+        "MemoryProxy/src/session/user-default.ts",
+        "MemoryProxy/src/session-trace/index.ts",
+        "MemoryProxy/src/tdai/team-memory-switch.ts",
+        "MemoryCore/src/gateway/v3-session-router.ts",
+        "MemoryCore/src/core/session/session-record.ts",
+        "MemoryCore/src/metadata/service/user-session-default-service.ts"
       ],
       "operational_blockers": [
         "needs live proxy validation against a real upstream and persistent backend",
-        "needs live proxy restart validation of hydrated initialized sessions"
+        "needs live proxy restart validation of hydrated initialized sessions",
+        "needs coverage for the new user-default / session-trace path"
       ],
       "first_seen": "2026-10-04",
-      "last_reviewed": "2026-10-10",
-      "commit_reviewed": "274e549069ad780e411d70e6fff51f6a977d81d3",
-      "previous_commit_reviewed": "8b86874a2daea49e3ff0fb53d699203146c5c77d",
+      "last_reviewed": "2026-12-18",
+      "commit_reviewed": "8dd01fedd2741b75503a1c0b8acd3beb69e97a50",
+      "previous_commit_reviewed": "274e549069ad780e411d70e6fff51f6a977d81d3",
       "categories": [
         "context engineering",
         "proxy orchestration",
-        "memory injection"
+        "memory injection",
+        "session persistence"
       ],
       "maturity": "track",
       "novelty_score": 4,
@@ -2289,10 +2303,13 @@
         "atomic prefix-backed proxy KV",
         "layered session recovery chain",
         "durable session promotion after rebuild",
-        "content-only memory clear"
+        "content-only memory clear",
+        "team-memory master switch",
+        "user-default resolution gate",
+        "session-trace upload boundary"
       ],
       "decision": "track",
-      "decision_reason": "The proxy splits bootstrap, route gating, request rewriting, session recovery, memory commands, and storage backends into reusable stages. QA scripts cover the main flows, but the live upstream/backend path still needs operational validation.",
+      "decision_reason": "The proxy still splits bootstrap, route gating, request rewriting, session recovery, memory commands, and storage backends into reusable stages, and the new head adds a team-memory switch plus user-default and session-trace boundaries. QA scripts cover the main flows, but the live upstream/backend path still needs operational validation.",
       "revisit_reason": "Revisit after a live backend run or a material pipeline/storage refactor.",
       "next_revisit_condition": "Revisit when end-to-end proxy traffic is validated on a real deployment or the pipeline/storage contract changes materially."
     },

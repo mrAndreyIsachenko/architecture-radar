@@ -1,97 +1,93 @@
 # TencentCloud/TencentDB-Agent-Memory
 
 - Repository: https://github.com/TencentCloud/TencentDB-Agent-Memory
-- Review date: 2026-10-10
-- Current commit reviewed: `274e549069ad780e411d70e6fff51f6a977d81d3`
-- Commit date: 2026-10-10T10:31:39+08:00
+- Review date: 2026-12-18
+- Current commit reviewed: `8dd01fedd2741b75503a1c0b8acd3beb69e97a50`
+- Commit date: 2026-12-11T17:18:31+08:00
 - Branch: `feat/server_team`
-- Previous commit reviewed: `8b86874a2daea49e3ff0fb53d699203146c5c77d`
-- Material changes since previous review: The earlier review covered layered session recovery; this review examines marker-gated request rewriting, session-init orchestration, and outbound-body verification.
+- Previous commit reviewed: `274e549069ad780e411d70e6fff51f6a977d81d3`
+- Material changes since previous review: the current head adds a team-memory master switch, user-session-default resolution, a session-trace upload boundary, and a v3 session record route, so the proxy now has a more explicit control plane across request admission, user defaults, and persistence.
 - Decision: track
 
 ## Problem Fit
 
-This repository informs `ai-llm-systems`, especially agent memory, context engineering, tool injection, provenance-aware request rewriting, and session-scoped memory writes. The reusable mechanism is the proxy plus staged pipeline, not the product-facing memory branding.
+This repository informs `ai-llm-systems`, especially context engineering, proxy orchestration, session-scoped memory writes, and provenance-preserving request rewriting. The reusable mechanism is not the product branding; it is the staged proxy that resolves defaults, gates memory features, records per-call traces, and persists v3 session records with explicit identity headers.
 
 ## Verified Flow
 
-`src/index.ts` parses config, initializes logging, tracing, auth, storage, and optional control-plane features -> `createApp()` in `src/server.ts` installs marker gates, health checks, bridge routes, and agent-prefixed endpoints -> `InjectionPipeline.process()` parses the request body into an agent context, resolves the agent profile from URL identity, executes hooks, and serializes the modified body -> `stageSessionInitOrchestrate()` recovers or initializes the session state machine, decides whether to intercept, and normalizes the response path -> `stageMemCommand()` recognizes `mem:` commands, executes them, and returns the intercepted response envelope -> `SqliteStorage` and `FsStorage` provide atomic KV persistence, CAS writes, prefix deletion, and TTL behavior for the proxy state.
+`MemoryProxy/src/server.ts` routes agent-prefixed traffic and installs the session and metadata endpoints -> the protocol runners in `MemoryProxy/src/pipeline/runners/{anthropic,openai-chat,codex,workbuddy}.ts` extract the incoming body, call `createSessionCallSeed`, and consult `stageTeamMemorySwitch` before continuing -> `resolveUserSessionDefault` in `MemoryProxy/src/session/user-default.ts` resolves an account-level team/agent/task triple and either stages a default-binding notice or falls back to the interactive form flow -> `buildSessionCallContext` and `submitSessionCall` in `MemoryProxy/src/session-trace/index.ts` package the accepted turn, upload it asynchronously, and index the stored object -> `MemoryCore/src/gateway/v3-session-router.ts` validates `/v3/session/add` identity headers and record bodies -> `MemoryCore/src/core/session/session-record.ts` validates the session record and writes it through the storage adapter -> `MemoryCore/src/metadata/service/user-session-default-service.ts` performs the ownership, team membership, agent visibility, and task checks before persisting user defaults.
 
-- E1 source verified: `MemoryProxy/src/index.ts:1-118` initializes the proxy subsystems, request-preparation lifecycle, and graceful shutdown path.
-- E1 source verified: `MemoryProxy/src/server.ts:1-260` registers the marker gates, health endpoint, bridge routes, session-management endpoints, and agent-prefixed protocol routes.
-- E1 source verified: `MemoryProxy/src/injection/pipeline.ts:1-260` implements adapter parsing, agent-profile lookup, hook execution, observer callbacks, and safe continuation on hook failures.
-- E1 source verified: `MemoryProxy/src/pipeline/stages/session-init-orchestrate.ts:1-230` factors the shared session-init recovery/state-machine logic into a parameterized orchestration stage.
-- E1 source verified: `MemoryProxy/src/pipeline/stages/mem-command.ts:1-121` isolates `mem:` command parsing and execution from the protocol handlers.
-- E1 source verified: `MemoryProxy/src/storage/sqlite-storage.ts:19-134` and `MemoryProxy/src/storage/fs-storage.ts:19-164` implement the persistence backends with atomic writes, CAS semantics, prefix deletion, and TTL sweeps or cleanup.
-- E2 test verified: `MemoryProxy/scripts/qa/p1-api-test.sh:61-220` exercises model gating, header preselection, session-init, and memory-command paths.
-- E2 test verified: `MemoryProxy/scripts/qa/p1-dump-verify.py:1-220` captures outbound requests to prove injection is present in the final body rather than only in intermediate logs.
-- E2 test verified: `MemoryProxy/scripts/qa/cc-session-reset-smoke.py:1-110` exercises the real CLI reset flow and the re-prompt behavior after reset.
+- E1 source verified: `MemoryProxy/src/tdai/team-memory-switch.ts::fetchTeamMemoryEnabled` reads the `team_memory.enabled` global config row from Core and fail-opens on any fetch or parse failure.
+- E1 source verified: `MemoryProxy/src/session/user-default.ts::resolveUserSessionDefault` checks the current team list, agent visibility, and task membership before accepting a user-level default.
+- E1 source verified: `MemoryProxy/src/session/user-default.ts::buildDefaultBindingNoticeIfApplicable` constructs the user-visible binding notice that the runners prepend to the stream or response payload.
+- E1 source verified: `MemoryProxy/src/session-trace/index.ts::createSessionCallSeed`, `buildSessionCallContext`, and `submitSessionCall` turn each accepted request into a recorded online session call.
+- E1 source verified: `MemoryCore/src/gateway/v3-session-router.ts::handleV3SessionRoute` validates identity headers, body shape, and write deadlines for `/v3/session/add`.
+- E1 source verified: `MemoryCore/src/core/session/session-record.ts::validateSessionAddBody` and `writeSessionRecord` enforce the record envelope and persist the validated call or turn.
+- E1 source verified: `MemoryCore/src/metadata/service/user-session-default-service.ts::set`, `get`, and `delete` enforce ownership and membership before writing the account default.
+- E2 test verified: `MemoryCore/src/core/skill/skill-core.replace.test.ts` exercises the repo's persistence/versioning discipline on a real store, which is the closest executable regression suite I found near the new control plane; the new user-default/session-trace path itself still lacks a dedicated unit test.
 
 ## Architecture
 
 Principal components:
 
-- Hono route factory with path markers for guarded behavior.
-- Injection pipeline that parses protocol-specific bodies into a common agent context.
-- Shared session-init orchestrator that deduplicates the state machine across runners.
-- Memory-command intercept stage for `mem:` tools and reset flows.
-- Pluggable storage backends with SQLite, filesystem, memory, and COS-style behavior.
-- QA scripts that validate route gating, outbound rewrite, and reset recovery.
+- `MemoryProxy/src/server.ts`: route factory and top-level gates.
+- `MemoryProxy/src/tdai/team-memory-switch.ts`: fail-open team-memory feature switch.
+- `MemoryProxy/src/session/user-default.ts`: account-default resolution and user-facing notices.
+- `MemoryProxy/src/session-trace/index.ts`: per-call trace assembly and upload queue.
+- `MemoryCore/src/gateway/v3-session-router.ts`: v3 session upload route and write timeout.
+- `MemoryCore/src/core/session/session-record.ts`: session record validator and object-key layout.
+- `MemoryCore/src/metadata/service/user-session-default-service.ts`: ownership and membership enforcement for default bindings.
 
-Most interesting mechanism: marker-gated request rewriting with session-scoped recovery. A request can be gated, prewarmed, rewritten, or bypassed based on URL shape and headers, while the session-init stage recovers previously bound state and the memory-command stage can short-circuit to a dedicated response path.
+Most interesting mechanism: the proxy now combines a per-instance feature switch with a user-level default-binding resolver. That lets the request path decide whether team memory is active, whether a user default is still valid, and whether the accepted turn should be recorded into the v3 session envelope, all while keeping the fallback paths explicit and fail-open.
 
-Baseline comparison: a generic proxy would forward the request and perhaps add one static system prompt. This proxy carries a much richer control plane, including identity selection, per-request injection, session recovery, health degradation, and command interception.
+Baseline comparison: a simpler proxy would forward requests, maybe inject memory, and hope the downstream service can recover. This implementation makes the admission gate, session default resolution, trace upload, and session persistence separate stages with explicit identity and validation boundaries.
 
 ## Reuse Guidance
 
 Reusable:
 
-- Use explicit URL markers for opt-in request rewriting.
-- Separate session recovery from command interception.
-- Keep storage backends swappable, but make degraded storage visible in health.
-- Treat outbound-body inspection as the source of truth for injection verification.
+- Keep feature toggles in a dedicated fetcher with a safe default.
+- Resolve account defaults lazily against current membership and visibility state.
+- Record accepted turns through a separate session-trace boundary instead of mixing trace upload with request forwarding.
+- Validate v3 persistence envelopes at the route boundary before touching storage.
 
 Do not copy:
 
-- Do not copy the large protocol matrix without the same operational needs.
-- Do not assume header preselection or agent identity can be implicit.
-- Do not treat process-local storage as acceptable in multi-instance deployments.
+- Do not copy the large protocol matrix unless your proxy really spans those clients.
+- Do not assume the default-binding notice can be delegated to the model; the repo's own comments show why it must be injected by the proxy.
+- Do not treat process-local fallback storage as an acceptable deployment target.
 
 ## Quality, Limits, And Adoption Conditions
 
 Production-quality signals:
 
-- Health reporting distinguishes shared-storage expectations from degraded process-local fallbacks.
-- Session-init and mem-command behavior are factored into reusable stages instead of being duplicated in each runner.
-- The repository ships runnable QA scripts that cover both functional and observational validation.
-- Storage semantics are explicit about atomicity and TTL buckets.
+- The current head has explicit route boundaries for session persistence and metadata updates.
+- Feature gating, default resolution, and persistence are split into separate modules.
+- The session record validator and metadata service both reject malformed or unauthorized writes before persistence.
 
 Experimental or incomplete for our needs:
 
-- The refactor is still in progress and the pipeline remains highly parameterized.
-- The review did not execute the proxy against a full live upstream/storage deployment.
-- The operator still needs to provide the right identity headers for the richer session flows.
+- The new `user-session-default` and `session-trace` path still lacks a dedicated unit test suite.
+- The review did not run a live proxy against a real upstream and persistent backend.
+- The feature switch is fail-open, which is operationally convenient but weakens hard-fail guarantees.
 
 Hidden costs and failure modes:
 
-- The route surface is large and protocol-specific, which increases coupling to client conventions.
-- Process-local storage fallback can silently reduce deployment correctness if health is ignored.
-- Session-init and memory-command behavior depend on the correctness of injected identity and preselection headers.
+- A missing or stale default binding can silently fall back to the interactive form path.
+- The session-trace uploader introduces an asynchronous persistence path that can fail independently from the upstream request.
+- Fail-open gating can hide a misconfigured Core until traffic is exercised.
 
 Adoption experiment:
 
-Run the proxy against a real upstream and a real persistent backend, then validate that session init, memory injection, and `mem:` commands still work while the health endpoint reports degraded storage only when shared storage is genuinely unavailable.
+Run the proxy against a real upstream and persistent backend, then verify that the team-memory switch, user-default resolution, default-binding notice, and `/v3/session/add` persistence all survive a restart without losing the current session binding.
 
 ## Candidate Patterns
 
-- `marker-gated request rewrite pipeline`
-- `session-scoped memory injection stage`
-- `degraded storage health gate`
-- `session-init recovery orchestrator`
-- `atomic prefix-backed proxy KV`
+- `team-memory master switch`
+- `user-default resolution gate`
+- `session-trace upload boundary`
+- `v3 session record envelope`
 
 ## Previous Review
 
-The earlier review covered layered session recovery; this review examines marker-gated request rewriting, session-init orchestration, and outbound-body verification.
-
-Earlier evidence remains pinned to `8b86874a2daea49e3ff0fb53d699203146c5c77d` in the [report for 2026-10-04](../reports/2026-10-04.md) and the [previous card](https://github.com/mrAndreyIsachenko/architecture-radar/blob/591083a2bcc57b16fc2596c8fd2d78759c4c4f7a/repositories/TencentCloud-TencentDB-Agent-Memory.md). Its open validation experiments remain in the backlog; this source review does not mark them completed.
+The earlier review covered the marker-gated rewrite pipeline at `274e549069ad780e411d70e6fff51f6a977d81d3` in the [2026-10-10 report](../reports/2026-10-10.md). The current head keeps that control-plane shape, but adds a more explicit default-binding and session-record boundary across proxy and core.
