@@ -2207,7 +2207,10 @@
         "packages/session/session-checkpoint-policy/tests/crash-recovery.e2e.ts",
         "packages/session/session-checkpoint-policy/tests/session-checkpoint-policy.spec.ts",
         "packages/session/session-persistence-jsonl/tests/lease.spec.ts",
-        "packages/sandbox/sandbox-policy/src/index.ts"
+        "packages/sandbox/sandbox-policy/src/index.ts",
+        "packages/shell/tool-bash/src/index.ts",
+        "packages/shell/tool-bash/tests/background.spec.ts",
+        "packages/shell/tool-bash/tests/tools.spec.ts"
       ],
       "operational_blockers": [
         "needs live process-kill and restart validation",
@@ -2216,8 +2219,8 @@
         "needs live process-kill and restart validation on the same semantic checkpoint path"
       ],
       "first_seen": "2026-10-04",
-      "last_reviewed": "2026-10-13",
-      "commit_reviewed": "d743267388641bc76f17c45ce8b4c231aed1d32c",
+      "last_reviewed": "2026-12-21",
+      "commit_reviewed": "9e7a0955611d0ce6ad198b8b750cbb90ee1d120b",
       "previous_commit_reviewed": "d743267388641bc76f17c45ce8b4c231aed1d32c",
       "categories": [
         "agent runtime",
@@ -2242,12 +2245,13 @@
         "bounded subprocess shutdown",
         "replay-safe session harness",
         "exact-version plugin approval",
-        "single-writer JSONL session store"
+        "single-writer JSONL session store",
+        "background-job projection gate"
       ],
       "decision": "track",
-      "decision_reason": "The runtime flushes durable session state before model and top-level tool dispatch, persists sandbox mode as replayable session state, and backs the contract with JSONL generation storage plus lease checks. The mechanism is reusable, but it still needs a live process-kill and restart proof on the same session ledger.",
-      "revisit_reason": "Revisit after a material change to checkpoint policy, session persistence, or sandbox replay semantics.",
-      "next_revisit_condition": "Revisit after a material change to session flush-before-dispatch, JSONL storage, or restart-recovery behavior."
+      "decision_reason": "The runtime flushes durable session state before model and top-level tool dispatch, persists sandbox mode as replayable session state, and backs the contract with JSONL generation storage plus lease checks. The current head keeps the model-facing bash projection and background-job gating aligned with that contract, but it still needs a live process-kill and restart proof on the same session ledger.",
+      "revisit_reason": "Revisit after a material change to checkpoint policy, session persistence, sandbox replay semantics, or tool-bash projection behavior.",
+      "next_revisit_condition": "Revisit after a material change to session flush-before-dispatch, JSONL storage, restart-recovery behavior, or the model-facing bash tool contract."
     },
     {
       "repository": "TencentCloud/TencentDB-Agent-Memory",
@@ -2261,16 +2265,22 @@
         "MemoryProxy/src/pipeline/stages/session-init-orchestrate.ts",
         "MemoryProxy/src/pipeline/stages/mem-command.ts",
         "MemoryProxy/src/storage/sqlite-storage.ts",
-        "MemoryProxy/src/storage/fs-storage.ts"
+        "MemoryProxy/src/storage/fs-storage.ts",
+        "MemoryKnowledge/src/wiki-source/import-runner.ts",
+        "MemoryKnowledge/src/wiki-source/routes.ts",
+        "MemoryKnowledge/src/store/wiki-service.ts",
+        "MemoryKnowledge/src/wiki-source/import-selection.test.ts",
+        "MemoryPanel/tests/knowledge/wiki-import-and-ingest.test.ts"
       ],
       "operational_blockers": [
         "needs live proxy validation against a real upstream and persistent backend",
-        "needs live proxy restart validation of hydrated initialized sessions"
+        "needs live proxy restart validation of hydrated initialized sessions",
+        "needs live wiki-import validation under rename churn and partial-selection replay"
       ],
       "first_seen": "2026-10-04",
-      "last_reviewed": "2026-10-10",
-      "commit_reviewed": "274e549069ad780e411d70e6fff51f6a977d81d3",
-      "previous_commit_reviewed": "8b86874a2daea49e3ff0fb53d699203146c5c77d",
+      "last_reviewed": "2026-12-21",
+      "commit_reviewed": "8dd01fedd2741b75503a1c0b8acd3beb69e97a50",
+      "previous_commit_reviewed": "274e549069ad780e411d70e6fff51f6a977d81d3",
       "categories": [
         "context engineering",
         "proxy orchestration",
@@ -2289,12 +2299,14 @@
         "atomic prefix-backed proxy KV",
         "layered session recovery chain",
         "durable session promotion after rebuild",
-        "content-only memory clear"
+        "content-only memory clear",
+        "stable external-source filename map",
+        "selection-validated wiki import pipeline"
       ],
       "decision": "track",
-      "decision_reason": "The proxy splits bootstrap, route gating, request rewriting, session recovery, memory commands, and storage backends into reusable stages. QA scripts cover the main flows, but the live upstream/backend path still needs operational validation.",
+      "decision_reason": "The proxy splits bootstrap, route gating, request rewriting, session recovery, memory commands, and storage backends into reusable stages. The current head adds validated wiki-source import selection and stable external-id filename mapping, but the live upstream/backend path still needs operational validation.",
       "revisit_reason": "Revisit after a live backend run or a material pipeline/storage refactor.",
-      "next_revisit_condition": "Revisit when end-to-end proxy traffic is validated on a real deployment or the pipeline/storage contract changes materially."
+      "next_revisit_condition": "Revisit when end-to-end proxy traffic or the external wiki-import path is validated on a real deployment, or the pipeline/storage contract changes materially."
     },
     {
       "repository": "Topdu/OpenOCR",
