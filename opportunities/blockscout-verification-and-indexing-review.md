@@ -245,3 +245,10 @@ Sell-before-build. The paid workflow is already visible, the buyer is reachable,
 - M2 repeated pain: the frontend migration issue and docs continue to show verification and boundary-work that teams wire by hand.
 - M3 competitor proof: the public API migration, deployment pages, and customer-facing docs confirm that the workflow remains actively sold in 2026.
 - No new paid pilot or inbound buyer request surfaced this week, so the opportunity remains sell-before-build rather than promoting to build.
+
+## 2026-12-22 Signal Check
+- M1 paid demand: the current Blockscout upgrade, premium-features, rate-limits, and PRO API pages still expose paid explorer and multichain data workflows.
+- M2 repeated pain: the current issue feed still shows websocket and indexing failures that teams need to reconcile manually.
+- M3 competitor proof: the Onyx deployment story still shows a real chain using Autoscout and paying for managed deployment.
+- M4 workaround evidence: teams still have to combine docs, API keys, framework verification paths, and indexer settings by hand.
+- Decision: carried-forward sell-before-build; no new paid pilot, inbound buyer request, or procurement signal surfaced on 2026-12-22.
