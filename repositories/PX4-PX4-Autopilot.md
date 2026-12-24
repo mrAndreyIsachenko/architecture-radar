@@ -1,12 +1,12 @@
 # PX4/PX4-Autopilot
 
 - Repository: https://github.com/PX4/PX4-Autopilot
-- Review date: 2026-10-13
-- Current commit reviewed: `07a2faab0dd4621e3b85d1818a7f6e4af63cf87f`
-- Commit date: 2026-10-13T07:14:45-05:00
+- Review date: 2026-12-24
+- Current commit reviewed: `8fe762a4514b410efb20b5c9d3b86a7601638aaf`
+- Commit date: 2026-12-24T11:38:16+11:00
 - Branch: `main`
-- Previous commit reviewed: `c4e4ef98e9d75063bf3d53ebb2716221ee7505ae`
-- Material changes since previous review: the current head keeps the commander/failsafe safety model intact while refreshing the explicit command-acknowledgment matrix and the mission/sensor-loss validation surface.
+- Previous commit reviewed: `07a2faab0dd4621e3b85d1818a7f6e4af63cf87f`
+- Material changes since previous review: the current head refreshes the commander ACK matrix, arm/preflight checks, failure-detector logic, and multicopter failsafe coverage while keeping the safety model intact.
 - Decision: track
 
 ## Problem Fit
@@ -15,14 +15,16 @@ This repository informs `drones-robotics-autonomy`: mission planning, telemetry,
 
 ## Verified Flow
 
-MAVLink command / mission input -> `Commander::handle_command` classifies the command and assigns an ACK result -> `Commander::answer_command` publishes the ACK back to MAVLink -> `Commander::arm` / `disarm` enforce preflight, health, and failsafe gates -> `test/test_mavlink_param_validation.py` validates unsupported parameter slots at the mission/command boundary -> `test/mavsdk_tests/test_multicopter_failsafe.cpp` and `autopilot_tester.cpp` execute GPS, baro, and magnetometer-loss missions until the vehicle reaches the expected recovery state.
+MAVLink command / mission input -> `Commander::handle_command` classifies the command and assigns an ACK result -> `Commander::answer_command` publishes the ACK back to MAVLink -> `Commander::arm` / `disarm` enforce preflight, health, and failsafe gates -> `test/test_mavlink_param_validation.py` validates unsupported parameter slots at the mission/command boundary -> `test/mavsdk_tests/test_multicopter_failsafe.py` and `autopilot_tester.cpp` execute GPS, baro, and magnetometer-loss missions until the vehicle reaches the expected recovery state.
 
 - E1 source verified: `src/modules/commander/Commander.hpp` wires in failsafe, mission, offboard, `mission_result`, `vehicle_command_ack`, and health-check subsystems.
-- E1 source verified: `src/modules/commander/Commander.cpp:862-930,2827-2865` classifies incoming `vehicle_command` messages, assigns accepted/denied/temporarily-rejected results, and publishes the ACK.
-- E1 source verified: `src/modules/commander/Commander.cpp:667-760` enforces preflight, throttle, and health checks before arming.
+- E1 source verified: `src/modules/commander/Commander.cpp:862-980` classifies incoming `vehicle_command` messages, assigns accepted/denied/temporarily-rejected results, and publishes the ACK matrix.
+- E1 source verified: `src/modules/commander/Commander.cpp:664-770` enforces preflight, throttle, and health checks before arming.
+- E1 source verified: `src/modules/commander/failure_detector/FailureDetector.cpp:1-220` implements VTOL skip-back-transition, rate, altitude, and attitude checks for failure detection.
 - E1 source verified: `src/modules/rc_update/rc_update.cpp` handles RC function mapping and fallback behavior when parameters or calibration state change.
 - E2 test verified: `test/test_mavlink_param_validation.py:108-260` rejects mission items and commands with unsupported parameter slots and accepts valid variants.
-- E2 test verified: `test/mavsdk_tests/test_multicopter_failsafe.cpp:37-167` exercises mission continuation or landing after GPS, baro, and magnetometer loss.
+- E2 test verified: `test/mavsdk_tests/test_multicopter_failsafe.py:1-220` exercises mission continuation or landing after GPS, baro, and magnetometer loss.
+- E2 test verified: `src/modules/commander/failure_detector/FailureDetectorRateTrackingTest.cpp:1-240` pins the rate-tracking behavior that feeds the failure detector.
 - E2 test verified: `test/mavsdk_tests/autopilot_tester.cpp` supports the integration harness that arms, runs, and degrades missions under sensor-loss injection.
 
 ## Architecture
