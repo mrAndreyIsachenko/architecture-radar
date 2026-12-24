@@ -59,14 +59,14 @@ items:
     source_report: reports/2026-09-16.md
     source_repository: juanfont/headscale
     mechanism: session-epoch gated reconnect recovery and batched primary-route election
-    evidence_gap: Source and tests pin the reconnect and HA election rules, but the control plane still needs live multi-node churn to prove reconnect storms and overlapping sessions do not strand nodes online or elect stale primaries.
+    evidence_gap: Source and tests pin the reconnect, auth-path, and HA election rules, but the control plane still needs live multi-node churn to prove reconnect storms, overlapping sessions, and tagged-node recovery do not strand nodes online or elect stale primaries.
     validation_type: reconnect-recovery
-    proposed_validation: Run a small tailnet with one ordinary node and one subnet-router or relay target, inject reconnect storms plus overlapping disconnects, and confirm ordinary reconnects stay lightweight while topology-changing nodes still trigger exactly one recompute.
-    success_condition: No node remains stranded online after its final session release, ordinary reconnects stay lightweight, and primary-route changes only occur when the live candidate set changes.
+    proposed_validation: Run a small tailnet with one ordinary node and one subnet-router or relay target, inject reconnect storms plus overlapping disconnects, then re-authenticate a tagged node with a reused preauth key and confirm ordinary reconnects stay lightweight while topology-changing nodes still trigger exactly one recompute.
+    success_condition: No node remains stranded online after its final session release, ordinary reconnects stay lightweight, tagged-node recovery preserves ownership, and primary-route changes only occur when the live candidate set changes.
     priority: high
     status: open
     created: 2026-09-16
-    last_updated: 2026-10-13
+    last_updated: 2026-12-24
   - id: 2026-09-16-gnuradio-flowgraph-restart
     family: satellites-space-systems
     source_report: reports/2026-09-16.md
@@ -114,14 +114,14 @@ items:
     source_report: reports/2026-09-19.md
     source_repository: PX4/PX4-Autopilot
     mechanism: failsafe command acknowledgment matrix with sensor-loss recovery
-    evidence_gap: Source and tests show ACK and failsafe logic, but the mission/sensor-loss recovery path still needs a full SITL run with command loss and sensor degradation.
+    evidence_gap: Source and tests show the ACK matrix, preflight checks, and failure-detector logic, but the mission/sensor-loss recovery path still needs a full SITL run with command loss and sensor degradation.
     validation_type: sitl
-    proposed_validation: Run PX4 SITL with mission, RTL, and offboard transitions while injecting sensor loss and command rejection cases, then compare ACKs and recovery mode transitions against the source-level expectations.
+    proposed_validation: Run PX4 SITL with mission, RTL, and offboard transitions while injecting sensor loss and command rejection cases, then compare ACKs and recovery mode transitions against the source-level expectations from Commander and the failure detector.
     success_condition: The simulator produces accepted, denied, or temporarily rejected ACKs as expected and transitions into the intended failsafe recovery modes without unstable oscillation.
     priority: high
     status: open
     created: 2026-09-19
-    last_updated: 2026-10-13
+    last_updated: 2026-12-24
 
   - id: 2026-10-13-deepseek-harness-failure-injection
     family: ai-llm-systems
@@ -212,14 +212,14 @@ items:
     source_report: reports/2026-10-10.md
     source_repository: TencentCloud/TencentDB-Agent-Memory
     mechanism: marker-gated request rewrite pipeline
-    evidence_gap: Source and QA scripts cover route gating, memory injection, and reset behavior, but the review did not validate a live proxy deployment against a real upstream and persistent backend.
+    evidence_gap: Source and QA scripts cover route gating, request preparation, extraction gating, memory injection, and reset behavior, but the review did not validate a live proxy deployment against a real upstream and persistent backend.
     validation_type: operational
-    proposed_validation: Run the proxy with a live upstream and non-mocked storage backend, then exercise session init, memory injection, mem commands, and degraded health reporting under real traffic.
-    success_condition: Session-init, memory injection, and mem-command flows work end-to-end with a live backend, and the health endpoint only reports degraded storage when shared storage is actually unavailable.
+    proposed_validation: Run the proxy with a live upstream and non-mocked storage backend, then exercise request preparation, session init, memory injection, mem commands, and degraded health reporting under real traffic.
+    success_condition: Request preparation, session-init, memory injection, and mem-command flows work end-to-end with a live backend, and the health endpoint only reports degraded storage when shared storage is actually unavailable.
     priority: high
     status: open
     created: 2026-10-10
-    last_updated: 2026-10-10
+    last_updated: 2026-12-24
 
   - id: 2026-10-10-cfs-cfdp-operational
     family: satellites-space-systems

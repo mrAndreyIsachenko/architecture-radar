@@ -198,8 +198,10 @@
       "runtime_paths": [
         "src/modules/commander/Commander.cpp",
         "src/modules/commander/Commander.hpp",
+        "src/modules/commander/failure_detector/FailureDetector.cpp",
         "test/test_mavlink_param_validation.py",
-        "test/mavsdk_tests/test_multicopter_failsafe.cpp",
+        "test/mavsdk_tests/test_multicopter_failsafe.py",
+        "src/modules/commander/failure_detector/FailureDetectorRateTrackingTest.cpp",
         "test/mavsdk_tests/autopilot_tester.cpp"
       ],
       "operational_blockers": [
@@ -207,9 +209,9 @@
         "command/mode semantics still depend on simulator fidelity"
       ],
       "first_seen": "2026-08-02",
-      "last_reviewed": "2026-10-13",
-      "commit_reviewed": "07a2faab0dd4621e3b85d1818a7f6e4af63cf87f",
-      "previous_commit_reviewed": "c4e4ef98e9d75063bf3d53ebb2716221ee7505ae",
+      "last_reviewed": "2026-12-24",
+      "commit_reviewed": "8fe762a4514b410efb20b5c9d3b86a7601638aaf",
+      "previous_commit_reviewed": "07a2faab0dd4621e3b85d1818a7f6e4af63cf87f",
       "categories": [
         "autonomy safety",
         "mission planning",
@@ -219,14 +221,16 @@
       "novelty_score": 4,
       "relevance_score": 5,
       "evidence_quality": "high",
-      "extracted_patterns": [],
+      "extracted_patterns": [
+        "Mission Failsafe Fallback State Machine"
+      ],
       "candidate_patterns": [
         "failsafe command acknowledgment matrix",
         "mission sensor-loss recovery",
         "parameter-slot mission validation gate"
       ],
       "decision": "track",
-      "decision_reason": "Commander ACK handling, parameter validation, and MAVSDK integration tests keep the same safety model while expanding the explicit result matrix and test surface. The refreshed head remains highly reusable, but adoption still depends on live SITL validation.",
+      "decision_reason": "Current source refreshes Commander ACK handling, preflight gating, failure detection, and MAVSDK integration tests while preserving the same safety model and explicit result matrix. The refreshed head remains highly reusable, but adoption still depends on live SITL validation.",
       "revisit_reason": "Revisit if command ACK semantics, mission checks, or sensor-loss recovery paths materially change.",
       "next_revisit_condition": "Revisit after a material change to commander failsafe logic, mission validation, or MAVSDK recovery tests."
     },
@@ -1747,9 +1751,9 @@
         "tagged-node restart and reauth churn still need operational proof"
       ],
       "first_seen": "2026-09-13",
-      "last_reviewed": "2026-10-13",
-      "commit_reviewed": "cee9066e91156d51e47fad3ca6c6bbda743750f0",
-      "previous_commit_reviewed": "c90ba0f0d6f82fe79fc2da82d95561f0e2780628",
+      "last_reviewed": "2026-12-24",
+      "commit_reviewed": "69349bdcd3f301592a8c364491109876859ac257",
+      "previous_commit_reviewed": "cee9066e91156d51e47fad3ca6c6bbda743750f0",
       "categories": [
         "privacy networking",
         "policy control",
@@ -1772,7 +1776,7 @@
         "API-key ownership projection"
       ],
       "decision": "track",
-      "decision_reason": "Source and tests show policy compilation, session-aware connect/disconnect, tagged-node reauthentication, API-key ownership handling, and batched primary-election updates. The reusable control-plane mechanism remains strong, but it still needs live reconnect and HA churn validation before adoption.",
+      "decision_reason": "Current source keeps policy compilation, session-aware connect/disconnect, tagged-node reauthentication, API-key ownership handling, and batched primary-election updates aligned with the bounded recompute gate. The reusable control-plane mechanism remains strong, but it still needs live reconnect and HA churn validation before adoption.",
       "revisit_reason": "Review after reconnect-storm, multi-node churn, or route-election behavior changes materially.",
       "next_revisit_condition": "Revisit after a material change to reconnect handling, primary-route election, or policy recomputation."
     },
@@ -2256,8 +2260,16 @@
       "external_artifacts": [],
       "runtime_paths": [
         "MemoryProxy/src/index.ts",
+        "MemoryProxy/src/request-prepare-adapter.ts",
+        "MemoryProxy/src/extraction-gate.ts",
         "MemoryProxy/src/server.ts",
         "MemoryProxy/src/injection/pipeline.ts",
+        "MemoryCore/src/core/memory-prompt/composer.ts",
+        "MemoryCore/src/core/session/session-record.ts",
+        "MemoryCore/src/core/skill/skill-core.ts",
+        "MemoryCore/src/gateway/v3-session-router.ts",
+        "MemoryCore/src/services/pipeline-worker.ts",
+        "MemoryCore/src/utils/pipeline-factory.ts",
         "MemoryProxy/src/pipeline/stages/session-init-orchestrate.ts",
         "MemoryProxy/src/pipeline/stages/mem-command.ts",
         "MemoryProxy/src/storage/sqlite-storage.ts",
@@ -2268,9 +2280,9 @@
         "needs live proxy restart validation of hydrated initialized sessions"
       ],
       "first_seen": "2026-10-04",
-      "last_reviewed": "2026-10-10",
-      "commit_reviewed": "274e549069ad780e411d70e6fff51f6a977d81d3",
-      "previous_commit_reviewed": "8b86874a2daea49e3ff0fb53d699203146c5c77d",
+      "last_reviewed": "2026-12-24",
+      "commit_reviewed": "8dd01fedd2741b75503a1c0b8acd3beb69e97a50",
+      "previous_commit_reviewed": "274e549069ad780e411d70e6fff51f6a977d81d3",
       "categories": [
         "context engineering",
         "proxy orchestration",
@@ -2287,12 +2299,14 @@
         "degraded storage health gate",
         "session-init recovery orchestrator",
         "atomic prefix-backed proxy KV",
+        "request-preparation extraction gate",
+        "prompt-composition session record",
         "layered session recovery chain",
         "durable session promotion after rebuild",
         "content-only memory clear"
       ],
       "decision": "track",
-      "decision_reason": "The proxy splits bootstrap, route gating, request rewriting, session recovery, memory commands, and storage backends into reusable stages. QA scripts cover the main flows, but the live upstream/backend path still needs operational validation.",
+      "decision_reason": "Current source splits bootstrap, route gating, request preparation, write-side extraction, prompt composition, session recovery, memory commands, and storage backends into reusable stages. QA scripts cover the main flows, but the live upstream/backend path still needs operational validation.",
       "revisit_reason": "Revisit after a live backend run or a material pipeline/storage refactor.",
       "next_revisit_condition": "Revisit when end-to-end proxy traffic is validated on a real deployment or the pipeline/storage contract changes materially."
     },

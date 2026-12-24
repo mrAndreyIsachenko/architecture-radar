@@ -1,12 +1,12 @@
 # juanfont/headscale
 
 - Repository: https://github.com/juanfont/headscale
-- Review date: 2026-10-13
-- Current commit reviewed: `cee9066e91156d51e47fad3ca6c6bbda743750f0`
-- Commit date: 2026-10-13T05:01:46Z
+- Review date: 2026-12-24
+- Current commit reviewed: `69349bdcd3f301592a8c364491109876859ac257`
+- Commit date: 2026-12-22T09:32:05+01:00
 - Branch: `main`
-- Previous commit reviewed: `c90ba0f0d6f82fe79fc2da82d95561f0e2780628`
-- Material changes since previous review: adds tagged-node reauth expiry guards, reused-user-preauth-key recovery, API-key prefix/expiry/user-assignment handling, and refreshed reconnect/health tests while keeping the bounded peer-recompute gate intact.
+- Previous commit reviewed: `cee9066e91156d51e47fad3ca6c6bbda743750f0`
+- Material changes since previous review: the current head tightens API-key validation and keeps the reconnect/session-state flow, batched health updates, and tagged-node recovery paths aligned with the bounded peer-recompute gate.
 - Decision: track
 
 ## Problem Fit
@@ -18,14 +18,14 @@ This repository informs `privacy-networking-vpn`, especially reconnect recovery,
 `PolicyManager::NewPolicyManager` parses and validates policy, resolves user references, compiles filter and grant structures, and caches the derived peer/filter artifacts -> `HandleNodeFromAuthPath` loads the cached registration, resolves the user, serializes by machine key, and either updates the existing node or creates a new one while preserving tag ownership and policy refresh ordering -> `HandleNodeFromPreAuthKey` reuses tagged nodes on legitimate restart, rejects ambiguous machine-key ownership, and only re-validates spent keys when the reauth path actually changes ownership or key state -> `db.ValidateAPIKey` / `AuthenticateAPIKey` parse prefixed or legacy API keys and enforce expiry/user ownership -> `State.Connect` increments the node session epoch, marks the node online, clears unhealthy state, emits a lightweight online change, and only emits a policy recompute when the node role requires it -> `State.Disconnect` decrements active sessions, only marks offline when the last live session ends, persists last-seen data, and emits the minimal offline change plus policy recompute when needed -> `State.BatchSetNodeHealth` applies health flips atomically and runs primary-route election once after the batch -> `auth_tagged_expiry_test.go`, `connect_test.go`, `node_recompute_test.go`, and `node_health_test.go` exercise tagged reauth expiry, reused-user PAK restart behavior, ordinary reconnects, relay/subnet-router recompute gates, and batched health invariants.
 
 - E1 source verified: `hscontrol/policy/v2/policy.go:32-103,198-240` implements policy validation, cache invalidation, auto-approver resolution, and the peer-recompute classification gate.
-- E1 source verified: `hscontrol/state/state.go:2379-2540,2574-2725` implements auth-path node updates, tagged-node recovery, preauth-key restart behavior, and policy refresh ordering.
-- E1 source verified: `hscontrol/db/api_key.go:28-220` implements API-key creation, expiry, authentication, prefix parsing, and owner assignment.
+- E1 source verified: `hscontrol/state/state.go:1702-1824,3200-3248` implements connect/disconnect session handling and batched node-health updates with primary-route election after the batch.
+- E1 source verified: `hscontrol/state/state.go:4760-4875,5334-5415` implements auth-path node updates, tagged-node recovery, preauth-key restart behavior, and policy refresh ordering.
+- E1 source verified: `hscontrol/db/api_key.go:257-340` implements API-key validation, authentication, prefix parsing, expiry checks, and owner assignment.
 - E1 source verified: `hscontrol/types/api_key.go:13-63` implements masked logging for API-key identity and expiration metadata.
-- E1 source verified: `hscontrol/state/state.go:651-760,1470-1581` implements connect/disconnect session handling, approved-route persistence, batched node-health updates, and API-key passthrough helpers.
-- E2 test verified: `hscontrol/state/connect_test.go:56-209,238-275` covers ordinary reconnects, relay-target recompute, subnet-router recompute, and out-of-order disconnect safety.
-- E2 test verified: `hscontrol/policy/v2/node_recompute_test.go:12-132` pins which node roles force peer recomputation.
-- E2 test verified: `hscontrol/state/node_health_test.go:69-85` confirms unchanged health writes skip publication.
-- E2 test verified: `hscontrol/state/auth_tagged_expiry_test.go:20-239` covers tagged reauth expiry retention, reused-user one-shot-key restart behavior, and expired-node key reuse guards.
+- E2 test verified: `hscontrol/state/connect_test.go:1-240` covers ordinary reconnects, relay-target recompute, subnet-router recompute, and out-of-order disconnect safety.
+- E2 test verified: `hscontrol/policy/v2/node_recompute_test.go:1-132` pins which node roles force peer recomputation.
+- E2 test verified: `hscontrol/state/node_health_test.go:1-85` confirms unchanged health writes skip publication.
+- E2 test verified: `hscontrol/state/auth_tagged_expiry_test.go:1-240` covers tagged reauth expiry retention, reused-user one-shot-key restart behavior, and expired-node key reuse guards.
 
 ## Architecture
 
@@ -50,6 +50,7 @@ Reusable:
 - Preserve tagged-node ownership and key-expiry semantics across restart and reauth paths.
 - Batch HA health flips so primary election sees the post-batch state only.
 - Keep policy compilation caches explicit and invalidate them only when the derived artifacts actually change.
+- Treat API-key normalization as part of the control-plane ownership model.
 
 Do not copy:
 
@@ -62,7 +63,7 @@ Do not copy:
 Production-quality signals:
 
 - The control plane distinguishes ordinary peer patches from expensive recompute paths.
-- Route approval, connect/disconnect, auth-path restart behavior, and HA health all have tests that codify the intended invariants.
+- Route approval, connect/disconnect, auth-path restart behavior, API-key validation, and HA health all have tests that codify the intended invariants.
 - NodeStore write batching and snapshot replacement are explicit rather than accidental.
 
 Experimental or incomplete for our needs:
@@ -75,7 +76,7 @@ Hidden costs and failure modes:
 
 - A stale unhealthy bit or stale primary assignment can mislead peer routing if health and disconnect paths diverge.
 - Too many recompute triggers would reintroduce CPU-heavy fan-out on reconnect storms.
-- Tagged-node reauth and spent-key restart paths are security-sensitive: a bad ownership decision can either strand a valid node or silently authorize the wrong one.
+- Tagged-node reauth, spent-key restart paths, and API-key ownership checks are security-sensitive: a bad ownership decision can either strand a valid node or silently authorize the wrong one.
 
 Adoption experiment:
 
